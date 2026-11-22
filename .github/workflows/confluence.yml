@@ -1,0 +1,42 @@
+name: Confluence-Doku
+
+# Erzeugt die Confluence-Seiten aus docs/**/*.md (scripts/confluence-sync.js). Nur Repo → Confluence:
+# manuelle Änderungen an den Seiten in Confluence werden beim nächsten Lauf überschrieben.
+#
+# Einmalig einrichten (GitHub → Settings → Secrets and variables → Actions):
+#   Secrets:   ATLASSIAN_EMAIL, ATLASSIAN_API_TOKEN   (Token: id.atlassian.com → Sicherheit → API-Token)
+#   Variables: CONFLUENCE_BASE_URL (z. B. https://davidhille.atlassian.net), CONFLUENCE_SPACE (Standard: SVH),
+#              optional CONFLUENCE_PARENT_ID (Elternseite für Seiten ohne "parent:")
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "scripts/confluence-sync.js"
+      - ".github/workflows/confluence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nie zwei Läufe gleichzeitig, sonst entstehen doppelte Seiten
+concurrency:
+  group: confluence-doku
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Seiten nach Confluence synchronisieren
+        env:
+          CONFLUENCE_BASE_URL: ${{ vars.CONFLUENCE_BASE_URL }}
+          CONFLUENCE_SPACE: ${{ vars.CONFLUENCE_SPACE || 'SVH' }}
+          CONFLUENCE_PARENT_ID: ${{ vars.CONFLUENCE_PARENT_ID }}
+          CONFLUENCE_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
+          CONFLUENCE_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+        run: node scripts/confluence-sync.js

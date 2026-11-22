@@ -18,6 +18,11 @@
 - Nie Zugangscodes oder Passwörter eintippen. Bei Anmeldung im Browser den Nutzer bitten.
 - Was ich nicht sicher weiß oder nicht verifizieren kann, sage ich offen, statt zu raten.
 
+## Doku (Confluence)
+- Die Confluence-Seiten (Space SVH) entstehen aus `docs/**/*.md` per `scripts/confluence-sync.js`; der Workflow „Confluence-Doku“ läuft bei jedem Push auf `main`, der `docs/**` ändert. Nie direkt in Confluence schreiben, das wird überschrieben.
+- **Am Ende jeder Aufgabe** `docs/aenderungen.md` ergänzen (Datum, was geändert wurde, neueste oben) und betroffene Seiten in `docs/` anpassen, im selben Commit wie die Änderung. Vor dem Commit `node scripts/confluence-sync.js --dry-run` ausführen (prüft Titel, Eltern und Links ohne Netz).
+- Format der Seiten und Einrichtung: `docs/doku-sync.md`. Neue Seiten brauchen einen eindeutigen Titel (Kopf `title:` oder erste Überschrift), Unterseiten `parent:`.
+
 ## Datenbank
 - Neue Tabellen brauchen: RLS an, GRANT für anon/authenticated/service_role, Policy "access via code" mit `nsz_code_ok(team_id)`, danach `notify pgrst, 'reload schema'`.
 - Team-Tabellen in `TEAM_TABLES` und `BACKUP_TABELLEN` eintragen. SQL immer dem Nutzer im Chat zum einmaligen Ausführen im Supabase SQL Editor geben (und in `supabase/schema.sql` ablegen), nicht als Block in der App anzeigen.

@@ -13,3 +13,5 @@ tools
 .github
 src
 vendor/babel.min.js
+docs
+scripts
