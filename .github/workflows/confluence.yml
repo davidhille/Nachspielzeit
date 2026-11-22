@@ -5,8 +5,8 @@ name: Confluence-Doku
 #
 # Einmalig einrichten (GitHub → Settings → Secrets and variables → Actions):
 #   Secrets:   ATLASSIAN_EMAIL, ATLASSIAN_API_TOKEN   (Token: id.atlassian.com → Sicherheit → API-Token)
-#   Variables: CONFLUENCE_BASE_URL (z. B. https://davidhille.atlassian.net), CONFLUENCE_SPACE (Standard: SVH),
-#              optional CONFLUENCE_PARENT_ID (Elternseite für Seiten ohne "parent:")
+#   Variables (alle optional): CONFLUENCE_BASE_URL (Standard: https://davidhille.atlassian.net), CONFLUENCE_SPACE (Standard: SVH),
+#              CONFLUENCE_PARENT_ID (Elternseite für Seiten ohne "parent:")
 on:
   push:
     branches: [main]
@@ -34,7 +34,7 @@ jobs:
           node-version: 22
       - name: Seiten nach Confluence synchronisieren
         env:
-          CONFLUENCE_BASE_URL: ${{ vars.CONFLUENCE_BASE_URL }}
+          CONFLUENCE_BASE_URL: ${{ vars.CONFLUENCE_BASE_URL || 'https://davidhille.atlassian.net' }}
           CONFLUENCE_SPACE: ${{ vars.CONFLUENCE_SPACE || 'SVH' }}
           CONFLUENCE_PARENT_ID: ${{ vars.CONFLUENCE_PARENT_ID }}
           CONFLUENCE_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
