@@ -6302,7 +6302,7 @@ function tagZuShare(tag) {
   };
   return { st, gegnerListe, pl: namen.map((n, i) => ({ id: "p" + i, name: n })) };
 }
-function SpieltagKartenBild({ tag, team, onFehler, minH }) {
+function SpieltagKartenBild({ tag, team, onFehler, minH, ohneTeamName = false }) {
   const boxRef = useRef(null);
   const [url, setUrl] = useState(null);
   const [blob, setBlob] = useState(null);
@@ -6319,7 +6319,7 @@ function SpieltagKartenBild({ tag, team, onFehler, minH }) {
     let alt = null;
     let weg = false;
     const { st, gegnerListe, pl } = tagZuShare(tag);
-    generateSpieltagShareImage(st, tag.nummer, gegnerListe, pl, { minH, teamName: team })
+    generateSpieltagShareImage(st, tag.nummer, gegnerListe, pl, { minH, teamName: team, ohneTeamName })
       .then((b) => {
         if (weg) return;
         alt = URL.createObjectURL(b);
@@ -6331,7 +6331,7 @@ function SpieltagKartenBild({ tag, team, onFehler, minH }) {
       weg = true;
       if (alt) URL.revokeObjectURL(alt);
     };
-  }, [sichtbar, JSON.stringify(tag), minH]); // eslint-disable-line
+  }, [sichtbar, JSON.stringify(tag), minH, ohneTeamName]); // eslint-disable-line
   const speichern = () => {
     if (!blob) return;
     const u = URL.createObjectURL(blob);
@@ -7203,7 +7203,7 @@ function KartenSeiteVorschau({ token }) {
               <section style={{ ...styles.card, marginTop: 16 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 20, alignItems: "start" }}>
                   {plus.spieltage.map((t) => (
-                    <SpieltagKartenBild key={t.id} tag={t} team={karten.team} onFehler={setFehler} minH={maxH} />
+                    <SpieltagKartenBild key={t.id} tag={t} team={karten.team} onFehler={setFehler} minH={maxH} ohneTeamName />
                   ))}
                 </div>
               </section>
@@ -7902,11 +7902,14 @@ async function generateSpieltagShareImage(spieltag, nummer, gegnerListe, players
   } catch (e) {
     // Ohne Logo weiter, nur den Teamnamen anzeigen
   }
-  ctx.fillStyle = "#fff";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.font = "800 56px 'Space Grotesk', sans-serif";
-  ctx.fillText((opts && opts.teamName) || TEAM_NAME, logoX + logoW + 20, logoY + logoH / 2 + 2);
+  // Teamname neben dem Logo; auf der Eltern-Seite abschaltbar (opts.ohneTeamName)
+  if (!(opts && opts.ohneTeamName)) {
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 56px 'Space Grotesk', sans-serif";
+    ctx.fillText((opts && opts.teamName) || TEAM_NAME, logoX + logoW + 20, logoY + logoH / 2 + 2);
+  }
 
   const bezeichnung = spieltagLabel(spieltag, nummer);
   const datumFormatiert = new Date(spieltag.date + "T00:00:00").toLocaleDateString("de-DE", {
