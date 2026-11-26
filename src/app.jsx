@@ -7045,7 +7045,7 @@ function KartenSeitePlus({ token }) {
               <section style={{ ...styles.card, marginTop: 16 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 20, alignItems: "start" }}>
                   {plus.spieltage.map((t) => (
-                    <SpieltagKartenBild key={t.id} tag={t} team={karten.team} onFehler={setFehler} minH={maxH} />
+                    <SpieltagKartenBild key={t.id} tag={t} team={karten.team} onFehler={setFehler} minH={maxH} ohneTeamName />
                   ))}
                 </div>
               </section>

@@ -9,7 +9,7 @@ Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
 ## 2026-11-26
 
-- Eltern-Seite (Vorschau): Spieltagskarten zeigen kein „U8“ mehr neben dem Vereinslogo auf dem Foto. Die freigegebene Seite folgt nach Freigabe.
+- Eltern-Seite (Vorschau): Spieltagskarten zeigen kein „U8“ mehr neben dem Vereinslogo auf dem Foto. Inzwischen auch auf der freigegebenen Seite übernommen.
 
 ## 2026-11-22
 
