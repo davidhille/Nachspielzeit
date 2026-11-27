@@ -8994,6 +8994,9 @@ function Dashboard({
   }, [months]);
   const [season, setSeason] = useState(() => seasonKeyOf(months[months.length - 1]) || seasons[seasons.length - 1]);
   const [month, setMonth] = useState(months[months.length - 1]);
+  // Teamname der gewählten Saison (alte Saisons behalten den Namen von damals, sofern ein Namensplan hinterlegt ist)
+  const nameDerSaison = (k) => teamNameFuerSaison(teamInfo?.name, teamInfo?.config?.namensplan, k) || TEAM_NAME;
+  const hatNamensplan = Array.isArray(teamInfo?.config?.namensplan) && teamInfo.config.namensplan.length > 0;
   const [sortKey, setSortKey] = useState("gesamtMonat");
   const [sortDir, setSortDir] = useState("desc");
   const [uebersichtTab, setUebersichtTab] = useState("training");
@@ -9091,13 +9094,13 @@ function Dashboard({
   return (
     <section>
       <div style={{ ...styles.card, marginBottom: 14 }}>
-      <KartenTitel>{season ? `Saison ${season.replace("-", "/")}` : "Saison"}</KartenTitel>
+      <KartenTitel>{season ? `Saison ${season.replace("-", "/")}${hatNamensplan ? ` · ${nameDerSaison(season)}` : ""}` : "Saison"}</KartenTitel>
       <div className={fMannschaftsbild ? "dash-top" : undefined}>
         <div className="dash-left" style={{ minWidth: 0 }}>
           {fMannschaftsbild && (
           <TeamHero
             photoUrl={teamInfo?.config?.team_photo_url || (Sitzung.team === "u8" ? teamSettings?.team_photo_url : null) || null}
-            teamName={`${CLUB.name} ${TEAM_NAME}`}
+            teamName={`${CLUB.name} ${nameDerSaison(season)}`}
             seasonLabel={season ? season.replace("-", "/") : ""}
             onUploadFoto={onUploadTeamFoto}
             titleAbove
@@ -9141,7 +9144,7 @@ function Dashboard({
               <select id={"sel-saison"} style={styles.select} value={season || ""} onChange={(e) => setSeason(e.target.value)}>
                 {seasons.map((s) => (
                   <option key={s} value={s}>
-                    {s.replace("-", "/")}
+                    {s.replace("-", "/")}{hatNamensplan ? ` · ${nameDerSaison(s)}` : ""}
                   </option>
                 ))}
               </select>
