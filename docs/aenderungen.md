@@ -7,6 +7,10 @@ parent: Nachspielzeit – Übersicht
 
 Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
+## 2026-11-27
+
+- Offenen Punkt „U8-Übungsfilter“ gestrichen (Bedeutung nicht mehr bekannt, kein Wunschfilter).
+
 ## 2026-11-26
 
 - Eltern-Seite (Vorschau): Spieltagskarten zeigen kein „U8“ mehr neben dem Vereinslogo auf dem Foto. Inzwischen auch auf der freigegebenen Seite übernommen.
