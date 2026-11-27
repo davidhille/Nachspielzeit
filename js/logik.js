@@ -25,6 +25,15 @@ function seasonKeyOf(mkey) {
   return null;
 }
 
+/* Saison, die die Eltern sehen: die laufende, in der Sommerpause die zuletzt beendete. Eingabe "JJJJ-MM" oder "JJJJ-MM-TT". */
+function anzeigeSaison(datum) {
+  const mkey = String(datum).slice(0, 7);
+  const k = seasonKeyOf(mkey);
+  if (k) return k;
+  const [y, m] = mkey.split("-").map(Number);
+  return m > SAISON.ende && m < SAISON.start ? `${y - 1}-${y}` : null;
+}
+
 function trainingPunkte(entry) {
   return (Number(entry.vorkommnis) || 0) + KARTEN[entry.karte] + TEILNAHME[entry.teilnahme];
 }

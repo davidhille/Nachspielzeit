@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ladeAusApp } = require("./lade-app");
 
-const A = ladeAusApp(["KARTEN", "TEILNAHME", "SAISON", "seasonKeyOf", "trainingPunkte", "basisNachMonat", "aktuelleBasis", "monatsBewertungProzent", "kartenZaehlen"]);
+const A = ladeAusApp(["KARTEN", "TEILNAHME", "SAISON", "seasonKeyOf", "anzeigeSaison", "trainingPunkte", "basisNachMonat", "aktuelleBasis", "monatsBewertungProzent", "kartenZaehlen"]);
 
 test("Gewichtungen sind unverändert", () => {
   assert.deepEqual({ ...A.KARTEN }, { keine: 0, gelb: -0.5, blau: -1, rot: -2 });
@@ -24,6 +24,13 @@ test("Saison läuft von September bis Juli", () => {
   assert.equal(A.seasonKeyOf("2027-01"), "2026-2027");
   assert.equal(A.seasonKeyOf("2027-07"), "2026-2027");
   assert.equal(A.seasonKeyOf("2027-08"), null); // Sommerpause
+});
+
+test("Eltern sehen die laufende Saison, in der Sommerpause die zuletzt beendete", () => {
+  assert.equal(A.anzeigeSaison("2026-11-27"), "2026-2027");
+  assert.equal(A.anzeigeSaison("2027-07-31"), "2026-2027");
+  assert.equal(A.anzeigeSaison("2027-08-15"), "2026-2027"); // Sommerpause
+  assert.equal(A.anzeigeSaison("2027-09-01"), "2027-2028");
 });
 
 test("Trainingspunkte = Vorkommnis + Karte + Teilnahme", () => {

@@ -502,12 +502,12 @@ const setzeEinstellungen = (cfg) => {
   TEILNAHME.entschuldigt = zahlOder(b.entschuldigt, TEILNAHME_STD.entschuldigt);
 };
 function spieltagNummern(spieltage) {
-  // Spieltage und Turniere werden getrennt durchnummeriert, jeweils chronologisch.
+  // Spieltage und Turniere werden getrennt durchnummeriert, jeweils chronologisch und pro Saison neu ab 1.
   const chronologisch = [...spieltage].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const zaehler = {};
   const map = new Map();
   chronologisch.forEach((s) => {
-    const typ = s.typ || "spieltag";
+    const typ = (anzeigeSaison(s.date) || "ohne") + "|" + (s.typ || "spieltag");
     zaehler[typ] = (zaehler[typ] || 0) + 1;
     map.set(s.id, zaehler[typ]);
   });
@@ -6042,7 +6042,7 @@ function songLinkUrl(token, song) {
 }
 function berechneKartenSnapshot(players, trainings, spieltage, teamName, voll = false) {
   const heute = todayISO();
-  const saison = seasonKeyOf(heute.slice(0, 7));
+  const saison = anzeigeSaison(heute);
   const vergangene = spieltage.filter((s) => spieltagGespielt(s) && seasonKeyOf(s.date.slice(0, 7)) === saison && s.date <= heute);
   const spieler = players
     .filter((p) => p.active !== false)
@@ -6150,12 +6150,12 @@ function kurzHash(str) {
 function berechneKartenPlus(spieltage, gegner, players, teamName, songs, cover, opt = {}) {
   const o = { bilanz: true, saison: true, torschuetzen: true, gegner: true, spieltage: true, songs: true, ...opt };
   const heute = todayISO();
-  const saison = seasonKeyOf(heute.slice(0, 7));
+  const saison = anzeigeSaison(heute); // Eltern sehen nur die laufende Saison (in der Sommerpause die zuletzt beendete)
   const nr = spieltagNummern(spieltage);
   const sName = (id) => players.find((p) => p.id === id)?.name || "Unbekannt";
   const gName = (id) => gegner.find((g) => g.id === id)?.name || "Unbekannt";
   const gespielt = spieltage
-    .filter((s) => s.spiele.length > 0 && s.date <= heute)
+    .filter((s) => s.spiele.length > 0 && s.date <= heute && anzeigeSaison(s.date) === saison)
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   const tage = gespielt.map((s) => ({
     id: s.id,
@@ -6204,7 +6204,6 @@ function berechneKartenPlus(spieltage, gegner, players, teamName, songs, cover, 
     return Object.values(gmap).sort((a, b) => b.spiele - a.spiele || a.name.localeCompare(b.name, "de"));
   };
   const gegnerBilanz = bilanzJeGegner(spieltage.filter((s) => seasonKeyOf(s.date.slice(0, 7)) === saison));
-  const gegnerBilanzGesamt = bilanzJeGegner(spieltage);
   const mitBilanz = o.bilanz;
   return {
     version: 1,
@@ -6215,7 +6214,7 @@ function berechneKartenPlus(spieltage, gegner, players, teamName, songs, cover, 
     saisonBilanz: mitBilanz && o.saison ? bil : null,
     torschuetzen: mitBilanz && o.torschuetzen ? torschuetzen : [],
     gegnerBilanz: mitBilanz && o.gegner ? gegnerBilanz : [],
-    gegnerBilanzGesamt: mitBilanz && o.gegner ? gegnerBilanzGesamt : [],
+    gegnerBilanzGesamt: [], // früher: Gesamtbilanz über alle Saisons, Eltern sehen nur noch die aktuelle Saison
     songs: o.songs ? (songs || []).map((x) => ({ titel: x.titel, url: songUrl(x.pfad), text: x.text || "" })) : [],
     cover: cover || null,
   };
@@ -7037,7 +7036,7 @@ function KartenSeitePlus({ token }) {
                 </div>
               )}
               {(plus.gegnerBilanz.length > 0 || (plus.gegnerBilanzGesamt || []).length > 0) && (
-                <GegnerBilanzSeite saison={plus.gegnerBilanz} gesamt={plus.gegnerBilanzGesamt} saisonLabel={karten.saison} />
+                <GegnerBilanzSeite saison={plus.gegnerBilanz} saisonLabel={karten.saison} />
               )}
             </section>
             ))}
@@ -7195,7 +7194,7 @@ function KartenSeiteVorschau({ token }) {
                 </div>
               )}
               {(plus.gegnerBilanz.length > 0 || (plus.gegnerBilanzGesamt || []).length > 0) && (
-                <GegnerBilanzSeite saison={plus.gegnerBilanz} gesamt={plus.gegnerBilanzGesamt} saisonLabel={karten.saison} />
+                <GegnerBilanzSeite saison={plus.gegnerBilanz} saisonLabel={karten.saison} />
               )}
             </section>
             ))}
