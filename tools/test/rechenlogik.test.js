@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ladeAusApp } = require("./lade-app");
 
-const A = ladeAusApp(["KARTEN", "TEILNAHME", "SAISON", "SAISONEN", "saisonSchluessel", "seasonKeyOf", "anzeigeSaison", "trainingPunkte", "basisNachMonat", "aktuelleBasis", "monatsBewertungProzent", "kartenZaehlen"]);
+const A = ladeAusApp(["KARTEN", "TEILNAHME", "SAISON", "SAISONEN", "saisonSchluessel", "seasonKeyOf", "anzeigeSaison", "teamNameFuerSaison", "naechsterTeamName", "trainingPunkte", "basisNachMonat", "aktuelleBasis", "monatsBewertungProzent", "kartenZaehlen"]);
 
 test("Gewichtungen sind unverändert", () => {
   assert.deepEqual({ ...A.KARTEN }, { keine: 0, gelb: -0.5, blau: -1, rot: -2 });
@@ -173,4 +173,21 @@ test("Zugangsrolle: Haupt-Admin, Vereins-Admin, Trainer", () => {
   assert.equal(R.zugangsRolle({ ok: true, team_id: "u8" }), "trainer"); // ältere Antwort ohne verein_id
   assert.equal(R.zugangsRolle({ ok: false }), null);
   assert.equal(R.zugangsRolle(null), null);
+});
+
+test("Namensplan: Grundname vor dem ersten Eintrag, danach der jeweils letzte gültige", () => {
+  const plan = [{ saison: "2028-2029", name: "U10 (1)" }, { saison: "2027-2028", name: "U9 (1)" }];
+  assert.equal(A.teamNameFuerSaison("U8", plan, "2026-2027"), "U8");
+  assert.equal(A.teamNameFuerSaison("U8", plan, "2027-2028"), "U9 (1)");
+  assert.equal(A.teamNameFuerSaison("U8", plan, "2028-2029"), "U10 (1)");
+  assert.equal(A.teamNameFuerSaison("U8", plan, "2030-2031"), "U10 (1)");
+  assert.equal(A.teamNameFuerSaison("U8", [], "2027-2028"), "U8");
+  assert.equal(A.teamNameFuerSaison("U8", undefined, null), "U8");
+  assert.equal(A.teamNameFuerSaison("U8", [{ saison: "2027-2028", name: "  " }], "2027-2028"), "U8");
+});
+
+test("Aufrücken zählt die Klasse hoch und behält den Zusatz", () => {
+  assert.equal(A.naechsterTeamName("U8"), "U9");
+  assert.equal(A.naechsterTeamName("U9 (1)"), "U10 (1)");
+  assert.equal(A.naechsterTeamName("Bambini"), null);
 });

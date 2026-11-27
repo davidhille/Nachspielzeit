@@ -9,6 +9,8 @@ Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
 ## 2026-11-27
 
+- Namensplan je Team (Zweig `feature/namensplan`, noch nicht auf `main`): In den Team-Einstellungen unter „Teamname je Saison“ lässt sich je Saison ein Name eintragen (z. B. „U9 (1)“). Die App zeigt den Namen der Saison, die gerade angezeigt wird (in der Sommerpause bleibt der alte stehen); vor dem ersten Eintrag gilt der Teamname aus der Teamverwaltung. „Nächste Saison vorschlagen“ zählt die Klasse hoch („U9 (1)“ → „U10 (1)“). Gilt für Trainer-App, Karten und Eltern-Seite. Die Team-ID bleibt unverändert. Neue Funktionen `teamNameFuerSaison` und `naechsterTeamName` in `js/logik.js` mit Tests.
+
 - Saison mit genauem Datum (Zweig `feature/saison-daten`, noch nicht auf `main`): In den Team-Einstellungen unter „Saison“ lassen sich Saisons mit Beginn und Ende als Datum eintragen. Für diese Saisons gelten die Daten, für alle anderen weiter der Zeitraum in Monaten. Trainings, Spieltage, Bilanz und Karten richten sich nach dem Datum; die Monatsentwicklung gehört zu der Saison, in der der 15. des Monats liegt. Außerhalb einer so festgelegten Saison ist Pause, die Eltern sehen dann die zuletzt beendete Saison. Ohne Einträge ändert sich nichts. Neue Zuordnung `seasonKeyOf` (Datum oder Monat) in `js/logik.js`, mit Tests. Gespeichert in den Team-Einstellungen (`config.saisons`), keine Datenbank-Änderung.
 
 - Admin → Zugänge: Bei jedem Trainer-Code lässt sich das Team ändern (Button „Team ändern“ mit Teamliste je Verein, danach Rückfrage). Der Code bleibt gleich, der Trainer öffnet danach das neue Team. Vereins-Admins können nur Teams des eigenen Vereins wählen. Keine Datenbank-Änderung nötig.
