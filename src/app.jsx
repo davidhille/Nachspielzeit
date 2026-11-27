@@ -442,6 +442,8 @@ const toLocalISODate = (d) => {
   return `${yyyy}-${mm}-${dd}`;
 };
 const todayISO = () => toLocalISODate(new Date());
+/* Saison-Schlüssel "2026-2027" in Kurzform "2026/27" für die Anzeige */
+const saisonKurz = (k) => (k ? `${String(k).slice(0, 4)}/${String(k).slice(7)}` : "");
 /* Anzeigename des Teams in der Saison, die gerade angezeigt wird (Namensplan aus den Team-Einstellungen, sonst teams.name) */
 const teamAnzeigeName = (teamInfo) => teamNameFuerSaison(teamInfo && teamInfo.name, teamInfo && teamInfo.config && teamInfo.config.namensplan, anzeigeSaison(todayISO()));
 // IDs aus dem Zufallsgenerator des Browsers (crypto) statt Math.random: einige IDs stehen in öffentlich abrufbaren Bildpfaden. Format wie bisher (12 Zeichen).
@@ -6097,7 +6099,7 @@ function SaisonwechselHinweis({ seasons }) {
   return (
     <div style={styles.seasonHint}>
       <span>
-        Die Saison {neueSaison.replace("-", "/")} {inPause ? "beginnt bald" : "hat begonnen"}. Frühere
+        Die Saison {saisonKurz(neueSaison)} {inPause ? "beginnt bald" : "hat begonnen"}. Frühere
         Saisons bleiben über die Saison-Auswahl weiterhin gespeichert und abrufbar.
       </span>
       <button
@@ -9094,14 +9096,14 @@ function Dashboard({
   return (
     <section>
       <div style={{ ...styles.card, marginBottom: 14 }}>
-      <KartenTitel>{season ? `Saison ${season.replace("-", "/")}${hatNamensplan ? ` · ${nameDerSaison(season)}` : ""}` : "Saison"}</KartenTitel>
+      <KartenTitel>{season ? `Saison ${saisonKurz(season)}${hatNamensplan ? ` · ${nameDerSaison(season)}` : ""}` : "Saison"}</KartenTitel>
       <div className={fMannschaftsbild ? "dash-top" : undefined}>
         <div className="dash-left" style={{ minWidth: 0 }}>
           {fMannschaftsbild && (
           <TeamHero
             photoUrl={teamInfo?.config?.team_photo_url || (Sitzung.team === "u8" ? teamSettings?.team_photo_url : null) || null}
             teamName={`${CLUB.name} ${nameDerSaison(season)}`}
-            seasonLabel={season ? season.replace("-", "/") : ""}
+            seasonLabel={season ? saisonKurz(season) : ""}
             onUploadFoto={onUploadTeamFoto}
             titleAbove
           />
@@ -9144,7 +9146,7 @@ function Dashboard({
               <select id={"sel-saison"} style={styles.select} value={season || ""} onChange={(e) => setSeason(e.target.value)}>
                 {seasons.map((s) => (
                   <option key={s} value={s}>
-                    {s.replace("-", "/")}{hatNamensplan ? ` · ${nameDerSaison(s)}` : ""}
+                    {saisonKurz(s)}{hatNamensplan ? ` · ${nameDerSaison(s)}` : ""}
                   </option>
                 ))}
               </select>
@@ -9286,7 +9288,7 @@ function AnwesenheitsStatistik({ trainings, players, month, onOpenPlayer }) {
 
   return (
     <div style={{ marginTop: 8 }}>
-      <KartenTitel block>Anwesenheit {saison ? saison.replace("-", "/") : ""}</KartenTitel>
+      <KartenTitel block>Anwesenheit {saison ? saisonKurz(saison) : ""}</KartenTitel>
       {rows.length === 0 && <EmptyState text="Noch keine Trainingsbewertungen in dieser Saison erfasst." />}
       {rows.length > 0 && (
         <div className="nz-tabelle" style={styles.tableWrap}>
@@ -9346,7 +9348,7 @@ function TrainerNotizen({ trainings, players, month, onOpenPlayer }) {
 
   return (
     <div style={{ marginTop: 8 }}>
-      <KartenTitel block>Trainer-Notizen {saison ? saison.replace("-", "/") : ""}</KartenTitel>
+      <KartenTitel block>Trainer-Notizen {saison ? saisonKurz(saison) : ""}</KartenTitel>
       <div className="card-list" style={styles.cardList}>
         {gruppen.map((g) => {
           const isOpen = !!offen[g.id];
@@ -9419,7 +9421,7 @@ function SpieltagAnwesenheit({ spieltage, players, month, onOpenPlayer }) {
 
   return (
     <div style={{ marginTop: 8 }}>
-      <KartenTitel block>Anwesenheit Spieltage {saison ? saison.replace("-", "/") : ""}</KartenTitel>
+      <KartenTitel block>Anwesenheit Spieltage {saison ? saisonKurz(saison) : ""}</KartenTitel>
       {gesamt === 0 ? (
         <EmptyState text="Noch keine Spieltage in dieser Saison erfasst." />
       ) : (
@@ -9462,7 +9464,7 @@ function SpieltagNotizenUebersicht({ spieltage, month }) {
 
   return (
     <div style={{ marginTop: 8 }}>
-      <KartenTitel block>Notizen Spieltage {saison ? saison.replace("-", "/") : ""}</KartenTitel>
+      <KartenTitel block>Notizen Spieltage {saison ? saisonKurz(saison) : ""}</KartenTitel>
       <div className="card-list" style={styles.cardList}>
         {notizen.map((s) => (
           <div key={s.id} style={styles.card}>
@@ -9836,7 +9838,7 @@ function SpielerDetail({ player, trainings, entwicklungen, basis, spieltage, mon
           onClick={() => setHistorieTab("training")}
           aria-pressed={!!(historieTab === "training")} style={{ ...styles.segBtn, ...(historieTab === "training" ? styles.segBtnActive : {}) }}
         >
-          Training {saison ? saison.replace("-", "/") : ""}
+          Training {saison ? saisonKurz(saison) : ""}
         </button>
         <button
           onClick={() => setHistorieTab("spieltage")}
@@ -9968,7 +9970,7 @@ function SaisonBilanz({ spieltage, players, month, onOpenPlayer }) {
   return (
     <>
     <div style={{ marginTop: 8 }}>
-      <KartenTitel block>Saisonbilanz {saison ? saison.replace("-", "/") : ""}</KartenTitel>
+      <KartenTitel block>Saisonbilanz {saison ? saisonKurz(saison) : ""}</KartenTitel>
 
       {spieleDerSaison.length === 0 && (
         <EmptyState nach="spieltage" text="Noch keine Spiele in dieser Saison erfasst." />
@@ -10061,7 +10063,7 @@ function GegnerBilanzTabelle({ spieltage, gegner, month }) {
       <KartenTitel block>Bilanz pro Gegner</KartenTitel>
       {mehrereSaisons && (
         <div role="group" aria-label="Zeitraum" style={{ ...styles.segNav, marginBottom: 8 }}>
-          {[["saison", `Saison ${saison.replace("-", "/")}`], ["gesamt", "Gesamt"]].map(([k, t]) => (
+          {[["saison", `Saison ${saisonKurz(saison)}`], ["gesamt", "Gesamt"]].map(([k, t]) => (
             <button key={k} aria-pressed={umfang === k} onClick={() => setUmfang(k)} style={{ ...styles.segBtn, ...(umfang === k ? styles.segBtnActive : {}) }}>{t}</button>
           ))}
         </div>
