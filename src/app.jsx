@@ -1856,6 +1856,13 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
   );
 }
 
+/* Team samt allen Daten endgültig löschen. Die Datenbankfunktion team_loeschen verlangt ein archiviertes Team,
+   deshalb wird es hier bei Bedarf zuerst archiviert. Wirft bei Fehlern. */
+async function loescheTeamEndgueltig(t) {
+  if (!t.archived) await dbUpdate("teams", t.id, { archived: true });
+  const res = await nszFetch(REST + "rpc/team_loeschen", { method: "POST", headers: dbHeaders(), body: JSON.stringify({ p_team: t.id }) });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+}
 function TeamsVerwaltung({ teams, vereine, istHaupt = true, fehler, aktuellesTeam, onSelect, onChanged }) {
   const vereinListe = vereine || [];
   const vereinName = (id) => (vereinListe.find((v) => v.id === id) || {}).name || null;
@@ -1913,14 +1920,13 @@ function TeamsVerwaltung({ teams, vereine, istHaupt = true, fehler, aktuellesTea
       zeigeMeldung(friendlyError(e), "error");
     }
   };
-  /* Endgültig löschen: nur für archivierte Teams, Teamname muss zur Bestätigung eingetippt werden.
+  /* Endgültig löschen (auch ohne vorheriges Archivieren), Teamname muss zur Bestätigung eingetippt werden.
      Die Datenbankfunktion team_loeschen entfernt das Team samt Spielern, Trainings, Spieltagen, Notizen, Briefkasten und Zugangscodes. */
   const endgueltigLoeschen = (t) =>
     frageAnd(`Team „${t.name}“ endgültig löschen? Alle Daten (Spieler, Trainings, Spieltage, Notizen, Zugangscodes) sind danach weg. Zur Bestätigung den Teamnamen eintippen:`, "", async (eingabe) => {
       if (String(eingabe).trim().toLowerCase() !== t.name.trim().toLowerCase()) return setMeldung("Der Name passte nicht, das Team wurde nicht gelöscht.");
       try {
-        const res = await nszFetch(REST + "rpc/team_loeschen", { method: "POST", headers: dbHeaders(), body: JSON.stringify({ p_team: t.id }) });
-        if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+        await loescheTeamEndgueltig(t);
         setMeldung(`Team „${t.name}“ gelöscht.`);
         await onChanged();
       } catch (e) {
@@ -1992,8 +1998,8 @@ function TeamsVerwaltung({ teams, vereine, istHaupt = true, fehler, aktuellesTea
               {!fehler && t.id !== "u8" && (
                 <button style={styles.rowBtnOutline} onClick={() => archivieren(t)}>{t.archived ? "Reaktivieren" : "Archivieren"}</button>
               )}
-              {!fehler && t.id !== "u8" && t.archived && (
-                <button style={{ ...styles.dangerBtn, minHeight: 44, border: "none", cursor: "pointer", fontSize: 14 }} onClick={() => endgueltigLoeschen(t)}>Endgültig löschen</button>
+              {!fehler && t.id !== "u8" && (
+                <button style={{ ...styles.dangerBtn, minHeight: 44, border: "none", cursor: "pointer", fontSize: 14 }} onClick={() => endgueltigLoeschen(t)}>Löschen</button>
               )}
             </div>
             {bearbeite === t.id && (
@@ -2088,10 +2094,15 @@ function VereineVerwaltung({ vereine, teams, istHaupt = true, onChanged }) {
       zeigeMeldung(friendlyError(e), "error");
     }
   };
-  const loeschen = (v) =>
-    frageAnd(`Verein „${v.name}“ endgültig löschen? Zur Bestätigung den Vereinsnamen eintippen:`, "", async (eingabe) => {
+  /* Verein löschen, auch mit Teams: erst eine Rückfrage mit der Liste der Teams, dann der Vereinsname zur Bestätigung.
+     Das Team u8 ist geschützt, ein Verein mit u8 lässt sich nicht löschen. Die Teams werden nacheinander gelöscht; bricht es ab, bleibt der Rest bestehen. */
+  const loeschen = (v) => {
+    const vTeams = teams.filter((t) => t.verein_id === v.id);
+    if (vTeams.some((t) => t.id === "u8")) return zeigeMeldung("Dieser Verein enthält das Team u8 und lässt sich nicht löschen.", "error");
+    const frage = () => frageAnd(`Verein „${v.name}“ endgültig löschen? Zur Bestätigung den Vereinsnamen eintippen:`, "", async (eingabe) => {
       if (String(eingabe).trim().toLowerCase() !== v.name.trim().toLowerCase()) return setMeldung("Der Name passte nicht, der Verein wurde nicht gelöscht.");
       try {
+        for (const t of vTeams) await loescheTeamEndgueltig(t);
         await dbDelete("vereine", v.id);
         // hochgeladenes Wappen mit aufräumen; schlägt das fehl, bleibt nur eine unbenutzte Datei im Speicher
         try {
@@ -2101,8 +2112,12 @@ function VereineVerwaltung({ vereine, teams, istHaupt = true, onChanged }) {
         await onChanged();
       } catch (e) {
         zeigeMeldung(friendlyError(e), "error");
+        await onChanged(); // Stand neu laden, falls einzelne Teams schon gelöscht sind
       }
     });
+    if (vTeams.length === 0) return frage();
+    confirmAnd(`Der Verein „${v.name}“ hat ${vTeams.length === 1 ? "1 Team" : `${vTeams.length} Teams`}: ${vTeams.map((t) => t.name).join(", ")}. Beim Löschen verschwinden alle ihre Daten (Spieler, Trainings, Spieltage, Notizen, Zugangscodes). Weiter?`, frage);
+  };
   return (
     <section>
       <div style={{ ...styles.card, marginBottom: 14 }}>
@@ -2129,10 +2144,10 @@ function VereineVerwaltung({ vereine, teams, istHaupt = true, onChanged }) {
               <img src={v.logo_url || standardLogoFuer(v.name)} alt="" style={{ height: 44, maxWidth: 80, objectFit: "contain", background: "var(--surface-2)", borderRadius: 8, padding: 4 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{v.name}{v.kuerzel ? ` · ${v.kuerzel}` : ""}</div>
-                <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 2 }}>{anzahlTeams(v.id) === 1 ? "1 Team" : `${anzahlTeams(v.id)} Teams`}{istHaupt && anzahlTeams(v.id) > 0 ? " · Löschen erst möglich, wenn kein Team mehr zugeordnet ist (Teams → archivieren, dann endgültig löschen)" : ""}</div>
+                <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 2 }}>{anzahlTeams(v.id) === 1 ? "1 Team" : `${anzahlTeams(v.id)} Teams`}{istHaupt && anzahlTeams(v.id) > 0 ? " · Löschen entfernt auch die Teams" : ""}</div>
               </div>
               {bearbeite !== v.id && <button style={styles.rowBtnOutline} onClick={() => { setBearbeite(v.id); setEName(v.name); setELogo(v.logo_url || ""); setMeldung(""); }}>Bearbeiten</button>}
-              {istHaupt && anzahlTeams(v.id) === 0 && <button style={{ ...styles.dangerBtn, minHeight: 44, border: "none", cursor: "pointer", fontSize: 14 }} onClick={() => loeschen(v)}>Löschen</button>}
+              {istHaupt && <button style={{ ...styles.dangerBtn, minHeight: 44, border: "none", cursor: "pointer", fontSize: 14 }} onClick={() => loeschen(v)}>Löschen</button>}
             </div>
             {bearbeite === v.id && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
