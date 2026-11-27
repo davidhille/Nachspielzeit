@@ -9,6 +9,8 @@ Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
 ## 2026-11-27
 
+- Saison mit genauem Datum (Zweig `feature/saison-daten`, noch nicht auf `main`): In den Team-Einstellungen unter „Saison“ lassen sich Saisons mit Beginn und Ende als Datum eintragen. Für diese Saisons gelten die Daten, für alle anderen weiter der Zeitraum in Monaten. Trainings, Spieltage, Bilanz und Karten richten sich nach dem Datum; die Monatsentwicklung gehört zu der Saison, in der der 15. des Monats liegt. Außerhalb einer so festgelegten Saison ist Pause, die Eltern sehen dann die zuletzt beendete Saison. Ohne Einträge ändert sich nichts. Neue Zuordnung `seasonKeyOf` (Datum oder Monat) in `js/logik.js`, mit Tests. Gespeichert in den Team-Einstellungen (`config.saisons`), keine Datenbank-Änderung.
+
 - Admin → Zugänge: Bei jedem Trainer-Code lässt sich das Team ändern (Button „Team ändern“ mit Teamliste je Verein, danach Rückfrage). Der Code bleibt gleich, der Trainer öffnet danach das neue Team. Vereins-Admins können nur Teams des eigenen Vereins wählen. Keine Datenbank-Änderung nötig.
 
 - Admin: Teams lassen sich jetzt direkt löschen („Löschen“, ohne vorher zu archivieren; das Archivieren bleibt als eigene Funktion). Vereine lassen sich auch mit Teams löschen: erst Rückfrage mit der Liste der Teams, dann Vereinsname eintippen. Das Team u8 bleibt geschützt, ein Verein mit u8 lässt sich nicht löschen. Keine Datenbank-Änderung nötig.

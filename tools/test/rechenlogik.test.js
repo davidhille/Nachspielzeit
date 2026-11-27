@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ladeAusApp } = require("./lade-app");
 
-const A = ladeAusApp(["KARTEN", "TEILNAHME", "SAISON", "seasonKeyOf", "anzeigeSaison", "trainingPunkte", "basisNachMonat", "aktuelleBasis", "monatsBewertungProzent", "kartenZaehlen"]);
+const A = ladeAusApp(["KARTEN", "TEILNAHME", "SAISON", "SAISONEN", "saisonSchluessel", "seasonKeyOf", "anzeigeSaison", "trainingPunkte", "basisNachMonat", "aktuelleBasis", "monatsBewertungProzent", "kartenZaehlen"]);
 
 test("Gewichtungen sind unverändert", () => {
   assert.deepEqual({ ...A.KARTEN }, { keine: 0, gelb: -0.5, blau: -1, rot: -2 });
@@ -31,6 +31,34 @@ test("Eltern sehen die laufende Saison, in der Sommerpause die zuletzt beendete"
   assert.equal(A.anzeigeSaison("2027-07-31"), "2026-2027");
   assert.equal(A.anzeigeSaison("2027-08-15"), "2026-2027"); // Sommerpause
   assert.equal(A.anzeigeSaison("2027-09-01"), "2027-2028");
+});
+
+test("Saison mit genauem Datum: Datum zählt, Monate nach dem 15., Pausen dazwischen", () => {
+  const setze = (l) => { A.SAISONEN.length = 0; l.forEach((x) => A.SAISONEN.push(x)); };
+  try {
+    // Saison 2026/27 von 15.08.2026 bis 20.06.2027
+    setze([{ von: "2026-08-15", bis: "2027-06-20" }]);
+    assert.equal(A.seasonKeyOf("2026-08-14"), null); // vor Beginn: Pause, obwohl die Monatsregel sonst Pause sagt
+    assert.equal(A.seasonKeyOf("2026-08-15"), "2026-2027");
+    assert.equal(A.seasonKeyOf("2027-06-20"), "2026-2027");
+    assert.equal(A.seasonKeyOf("2027-06-21"), null); // nach Ende: Pause, obwohl die Monatsregel Juni noch zur Saison zählt
+    assert.equal(A.seasonKeyOf("2026-09-10"), "2026-2027");
+    // Monat gehört zu der Saison, in der der 15. liegt
+    assert.equal(A.seasonKeyOf("2026-08"), "2026-2027");
+    assert.equal(A.seasonKeyOf("2027-06"), "2026-2027");
+    assert.equal(A.seasonKeyOf("2027-07"), null);
+    // Saisons ohne Eintrag: Monatsregel
+    assert.equal(A.seasonKeyOf("2027-10-05"), "2027-2028");
+    assert.equal(A.seasonKeyOf("2025-10-05"), "2025-2026");
+    // Anzeige: in der Pause die zuletzt beendete Saison
+    assert.equal(A.anzeigeSaison("2027-07-10"), "2026-2027");
+    assert.equal(A.anzeigeSaison("2027-08-31"), "2026-2027");
+    assert.equal(A.anzeigeSaison("2026-12-01"), "2026-2027");
+  } finally {
+    setze([]);
+  }
+  assert.equal(A.seasonKeyOf("2026-08-14"), null); // ohne Eintrag wieder die Monatsregel
+  assert.equal(A.seasonKeyOf("2027-06-21"), "2026-2027");
 });
 
 test("Trainingspunkte = Vorkommnis + Karte + Teilnahme", () => {

@@ -503,6 +503,11 @@ const setzeEinstellungen = (cfg) => {
   };
   const st = Number(cfg.saison_start), en = Number(cfg.saison_ende);
   SAISON = st >= 1 && st <= 12 && en >= 1 && en <= 12 && en < st ? { start: st, ende: en } : { start: 9, ende: 7 };
+  const istTag = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  SAISONEN = (Array.isArray(cfg.saisons) ? cfg.saisons : [])
+    .filter((x) => x && istTag(x.von) && istTag(x.bis) && x.von < x.bis)
+    .map((x) => ({ von: x.von, bis: x.bis }))
+    .sort((a, b) => a.von.localeCompare(b.von));
   SPIELTAG_WERTUNG = ["ergebnisse", "teilnehmer", "datum"].includes(cfg.spieltag_wertung) ? cfg.spieltag_wertung : "ergebnisse";
   const b = cfg.bewertung || {};
   KARTEN.gelb = -Math.abs(zahlOder(b.gelb, KARTEN_STD.gelb));
@@ -588,7 +593,7 @@ const formatTerminLabel = (dateStr) => {
 /* Saison, die gerade läuft bzw. als Nächstes beginnt (in der Sommerpause), z. B. "2026/27" */
 function aktuelleSaisonLabel() {
   const d = new Date();
-  const k = seasonKeyOf(monthKey(d)) || `${d.getFullYear()}-${d.getFullYear() + 1}`;
+  const k = seasonKeyOf(todayISO()) || `${d.getFullYear()}-${d.getFullYear() + 1}`;
   const [a, b] = k.split("-");
   return `${a}/${b.slice(2)}`;
 }
@@ -1626,6 +1631,7 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
   }, [team]);
   const [saisonStart, setSaisonStart] = useState(String(cfg.saison_start || 9));
   const [saisonEnde, setSaisonEnde] = useState(String(cfg.saison_ende || 7));
+  const [saisonen, setSaisonen] = useState(() => (Array.isArray(cfg.saisons) ? cfg.saisons : []).map((x) => ({ von: x.von || "", bis: x.bis || "" })));
   const [wertung, setWertung] = useState(cfg.spieltag_wertung || "ergebnisse");
   const bw = cfg.bewertung || {};
   const bwFeld = (k, d) => String(bw[k] ?? d).replace(".", ",");
@@ -1635,7 +1641,7 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
     abzugVerspaetet: bwFeld("abzugVerspaetet", TEILNAHME_STD.abzugVerspaetet), unentschuldigt: bwFeld("unentschuldigt", TEILNAHME_STD.unentschuldigt), entschuldigt: bwFeld("entschuldigt", TEILNAHME_STD.entschuldigt),
   });
   // Ungespeicherte Änderungen erkennen: Stand beim Laden bzw. nach dem letzten Speichern merken und mit dem aktuellen vergleichen
-  const zustand = JSON.stringify([vorlauf, farbe, farbeKopf, farbeAkzent, farbeAuswahl, farbeChip, farbeTrikot, farbeRegler, titel, trTage, trVon, trBis, trWochen, stZeit, stOrt, szListe, szStd, wcListe, wcTeiler, wcStd, startTab, backupTage, papierTage, saisonStart, saisonEnde, wertung, bewertung]);
+  const zustand = JSON.stringify([vorlauf, farbe, farbeKopf, farbeAkzent, farbeAuswahl, farbeChip, farbeTrikot, farbeRegler, titel, trTage, trVon, trBis, trWochen, stZeit, stOrt, szListe, szStd, wcListe, wcTeiler, wcStd, startTab, backupTage, papierTage, saisonStart, saisonEnde, saisonen, wertung, bewertung]);
   const [basis, setBasis] = useState(null);
   const merke = useRef(true);
   useEffect(() => { if (merke.current) { merke.current = false; setBasis(zustand); } });
@@ -1662,6 +1668,14 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
       const sS = Number(saisonStart), sE = Number(saisonEnde);
       if (!(sE < sS)) { setStatus("Das Saisonende muss vor dem Saisonbeginn liegen (z. B. Beginn September, Ende Juli)."); return; }
       if (sS === 9 && sE === 7) { delete neuCfg.saison_start; delete neuCfg.saison_ende; } else { neuCfg.saison_start = sS; neuCfg.saison_ende = sE; }
+      const sn = saisonen.filter((x) => x.von || x.bis).map((x) => ({ von: x.von, bis: x.bis })).sort((a, b) => a.von.localeCompare(b.von));
+      for (let i = 0; i < sn.length; i++) {
+        if (!sn[i].von || !sn[i].bis) { setStatus("Bei jeder Saison mit genauem Datum müssen Beginn und Ende ausgefüllt sein."); return; }
+        if (!(sn[i].von < sn[i].bis)) { setStatus("Das Ende einer Saison muss nach ihrem Beginn liegen."); return; }
+        if (i > 0 && !(sn[i - 1].bis < sn[i].von)) { setStatus("Saisons dürfen sich nicht überschneiden."); return; }
+        if (i > 0 && sn[i - 1].von.slice(0, 4) === sn[i].von.slice(0, 4)) { setStatus("Pro Jahr kann nur eine Saison beginnen."); return; }
+      }
+      if (sn.length > 0) neuCfg.saisons = sn; else delete neuCfg.saisons;
       if (wertung === "ergebnisse") delete neuCfg.spieltag_wertung; else neuCfg.spieltag_wertung = wertung;
       const trNeu = { tage: [...trTage].sort(), von: trVon || "16:30", bis: trBis || "17:45", wochen: Math.max(1, Math.min(52, parseInt(trWochen, 10) || 8)) };
       if (JSON.stringify(trNeu) === JSON.stringify({ tage: [2, 4], von: "16:30", bis: "17:45", wochen: 8 }) || trNeu.tage.length === 0) delete neuCfg.training_std; else neuCfg.training_std = trNeu;
@@ -1772,6 +1786,37 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
           </div>
           <div style={{ fontSize: 13, fontWeight: 400, color: "var(--muted)", marginTop: 4 }}>
             Ab dem Saisonbeginn starten Bilanz, Quoten und Karten bei null. Die Monate dazwischen gelten als Sommerpause ohne Wertung. Standard: September bis Juli.
+          </div>
+        </div>
+        <div style={{ fontSize: 13, fontWeight: 700 }}>
+          Saisons mit genauem Datum (optional)
+          <div style={{ fontSize: 13, fontWeight: 400, color: "var(--muted)", marginTop: 4 }}>
+            Für diese Saisons gelten Beginn und Ende als Datum, für alle anderen der Zeitraum in Monaten oben. Die Monatsentwicklung gehört zu der Saison, in der der 15. des Monats liegt.
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 8, fontWeight: 400 }}>
+            {saisonen.map((x, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <label htmlFor={`saison-von-${i}`}>Beginn</label>
+                <input id={`saison-von-${i}`} type="date" style={{ ...styles.input, width: "auto" }} value={x.von} onChange={(e) => setSaisonen((l) => l.map((y, j) => (j === i ? { ...y, von: e.target.value } : y)))} />
+                <label htmlFor={`saison-bis-${i}`}>Ende</label>
+                <input id={`saison-bis-${i}`} type="date" style={{ ...styles.input, width: "auto" }} value={x.bis} onChange={(e) => setSaisonen((l) => l.map((y, j) => (j === i ? { ...y, bis: e.target.value } : y)))} />
+                <button type="button" style={styles.rowBtnOutline} onClick={() => setSaisonen((l) => l.filter((_, j) => j !== i))}>Entfernen</button>
+              </div>
+            ))}
+            <div>
+              <button
+                type="button"
+                style={styles.rowBtnOutline}
+                onClick={() => {
+                  // Vorschlag: direkt im Anschluss an die letzte Saison (sonst die laufende), jeweils 1.9. bis 31.7.
+                  const letzte = [...saisonen].filter((y) => y.bis).sort((a, b) => a.bis.localeCompare(b.bis)).pop();
+                  const jahr = letzte ? Number(letzte.bis.slice(0, 4)) + (letzte.bis.slice(5, 7) >= "08" ? 1 : 0) : Number((aktuelleSaisonLabel().split("/")[0]));
+                  setSaisonen((l) => [...l, { von: `${jahr}-09-01`, bis: `${jahr + 1}-07-31` }]);
+                }}
+              >
+                Saison hinzufügen
+              </button>
+            </div>
           </div>
         </div>
         <div style={{ fontSize: 13, fontWeight: 700 }}>
@@ -6119,12 +6164,12 @@ function songLinkUrl(token, song) {
 function berechneKartenSnapshot(players, trainings, spieltage, teamName, voll = false) {
   const heute = todayISO();
   const saison = anzeigeSaison(heute);
-  const vergangene = spieltage.filter((s) => spieltagGespielt(s) && seasonKeyOf(s.date.slice(0, 7)) === saison && s.date <= heute);
+  const vergangene = spieltage.filter((s) => spieltagGespielt(s) && seasonKeyOf(s.date) === saison && s.date <= heute);
   const spieler = players
     .filter((p) => p.active !== false)
     .sort((a, b) => (a.trikotnummer ?? 999) - (b.trikotnummer ?? 999) || (a.name || "").localeCompare(b.name || "", "de"))
     .map((p) => {
-      const saisonTr = trainings.filter((t) => t.playerId === p.id && seasonKeyOf(t.date.slice(0, 7)) === saison);
+      const saisonTr = trainings.filter((t) => t.playerId === p.id && seasonKeyOf(t.date) === saison);
       const anwesend = saisonTr.filter((t) =>
         ["anwesend", "anwesend_nicht_angemeldet", "verspaetet", "verspaetet_nicht_angemeldet"].includes(t.teilnahme)
       ).length;
@@ -6248,7 +6293,7 @@ function berechneKartenPlus(spieltage, gegner, players, teamName, songs, cover, 
       scorers: sp.scorers.map((sc) => ({ name: sName(sc.playerId), tore: Number(sc.tore) || 0 })),
     })),
   }));
-  const saisonSpiele = spieltage.filter((s) => seasonKeyOf(s.date.slice(0, 7)) === saison).flatMap((s) => s.spiele);
+  const saisonSpiele = spieltage.filter((s) => seasonKeyOf(s.date) === saison).flatMap((s) => s.spiele);
   const bil = { spiele: saisonSpiele.length, siege: 0, unentschieden: 0, niederlagen: 0, toreFuer: 0, toreGegen: 0 };
   const tore = {};
   saisonSpiele.forEach((sp) => {
@@ -6279,7 +6324,7 @@ function berechneKartenPlus(spieltage, gegner, players, teamName, songs, cover, 
     });
     return Object.values(gmap).sort((a, b) => b.spiele - a.spiele || a.name.localeCompare(b.name, "de"));
   };
-  const gegnerBilanz = bilanzJeGegner(spieltage.filter((s) => seasonKeyOf(s.date.slice(0, 7)) === saison));
+  const gegnerBilanz = bilanzJeGegner(spieltage.filter((s) => seasonKeyOf(s.date) === saison));
   const mitBilanz = o.bilanz;
   return {
     version: 1,
@@ -8923,7 +8968,7 @@ function Dashboard({
       .filter((t) => t.playerId === p.id && t.date.slice(0, 7) === month)
       .reduce((sum, t) => sum + trainingPunkte(t), 0);
     const saisonPunkte = trainings
-      .filter((t) => t.playerId === p.id && seasonKeyOf(t.date.slice(0, 7)) === seasonKeyOf(month))
+      .filter((t) => t.playerId === p.id && seasonKeyOf(t.date) === seasonKeyOf(month))
       .reduce((sum, t) => sum + trainingPunkte(t), 0);
     const basisAktuell = aktuelleBasis(p.id, basis, entwicklungen, month);
     return {
@@ -9171,7 +9216,7 @@ function AnwesenheitsStatistik({ trainings, players, month, onOpenPlayer }) {
   const saison = seasonKeyOf(month);
   const rows = players
     .map((p) => {
-      const eigene = trainings.filter((t) => t.playerId === p.id && seasonKeyOf(t.date.slice(0, 7)) === saison);
+      const eigene = trainings.filter((t) => t.playerId === p.id && seasonKeyOf(t.date) === saison);
       const gesamt = eigene.length;
       const anwesend = eigene.filter((t) => t.teilnahme === "anwesend").length;
       const beides = eigene.filter((t) => t.teilnahme === "verspaetet_nicht_angemeldet").length;
@@ -9229,7 +9274,7 @@ function TrainerNotizen({ trainings, players, month, onOpenPlayer }) {
   const saison = seasonKeyOf(month);
   const [offen, setOffen] = useState({});
   const notizen = trainings
-    .filter((t) => hatNotiz(t) && seasonKeyOf(t.date.slice(0, 7)) === saison)
+    .filter((t) => hatNotiz(t) && seasonKeyOf(t.date) === saison)
     .sort((a, b) => b.date.localeCompare(a.date));
 
   if (notizen.length === 0) return null;
@@ -9308,7 +9353,7 @@ function SpieltagAnwesenheit({ spieltage, players, month, onOpenPlayer }) {
   // Nur Spieltage, die schon stattgefunden haben (heute oder früher)
   const heuteISO = todayISO();
   const spieltageDerSaison = spieltage.filter(
-    (s) => spieltagGespielt(s) && seasonKeyOf(s.date.slice(0, 7)) === saison && s.date <= heuteISO
+    (s) => spieltagGespielt(s) && seasonKeyOf(s.date) === saison && s.date <= heuteISO
   );
   const gesamt = spieltageDerSaison.length;
 
@@ -9358,7 +9403,7 @@ function SpieltagAnwesenheit({ spieltage, players, month, onOpenPlayer }) {
 function SpieltagNotizenUebersicht({ spieltage, month }) {
   const saison = seasonKeyOf(month);
   const notizen = spieltage
-    .filter((s) => s.notizen && s.notizen.trim() !== "" && seasonKeyOf(s.date.slice(0, 7)) === saison)
+    .filter((s) => s.notizen && s.notizen.trim() !== "" && seasonKeyOf(s.date) === saison)
     .sort((a, b) => b.date.localeCompare(a.date));
 
   if (notizen.length === 0) return null;
@@ -9630,8 +9675,8 @@ function SpielerDetail({ player, trainings, entwicklungen, basis, spieltage, mon
 
   const saison = seasonKeyOf(month);
   const eigeneTrainings = trainings.filter((t) => t.playerId === player.id).sort((a, b) => b.date.localeCompare(a.date));
-  const notizenAlle = eigeneTrainings.filter((t) => hatNotiz(t) && seasonKeyOf(t.date.slice(0, 7)) === saison);
-  const saisonTrainings = eigeneTrainings.filter((t) => seasonKeyOf(t.date.slice(0, 7)) === saison);
+  const notizenAlle = eigeneTrainings.filter((t) => hatNotiz(t) && seasonKeyOf(t.date) === saison);
+  const saisonTrainings = eigeneTrainings.filter((t) => seasonKeyOf(t.date) === saison);
   const monatsPunkte = saisonTrainings
     .filter((t) => t.date.slice(0, 7) === month)
     .reduce((sum, t) => sum + trainingPunkte(t), 0);
@@ -9645,7 +9690,7 @@ function SpielerDetail({ player, trainings, entwicklungen, basis, spieltage, mon
   // Spieltag-Quote: nur bereits stattgefundene Spieltage der Saison
   const heuteISO = todayISO();
   const vergangeneSpieltage = spieltage.filter(
-    (s) => spieltagGespielt(s) && seasonKeyOf(s.date.slice(0, 7)) === saison && s.date <= heuteISO
+    (s) => spieltagGespielt(s) && seasonKeyOf(s.date) === saison && s.date <= heuteISO
   );
   const spieltagDabeiAnzahl = vergangeneSpieltage.filter((s) => s.teilnehmer.includes(player.id)).length;
   const quoteSpieltage = vergangeneSpieltage.length > 0 ? (spieltagDabeiAnzahl / vergangeneSpieltage.length) * 100 : null;
@@ -9844,7 +9889,7 @@ function SaisonBilanz({ spieltage, players, month, onOpenPlayer }) {
   const saison = seasonKeyOf(month);
 
   const spieleDerSaison = useMemo(
-    () => spieltage.filter((s) => seasonKeyOf(s.date.slice(0, 7)) === saison).flatMap((s) => s.spiele),
+    () => spieltage.filter((s) => seasonKeyOf(s.date) === saison).flatMap((s) => s.spiele),
     [spieltage, saison]
   );
 
@@ -9935,10 +9980,10 @@ function GegnerBilanzTabelle({ spieltage, gegner, month }) {
   const [umfang, setUmfang] = useState("saison"); // "saison" (Standard) oder "gesamt"
   const saison = seasonKeyOf(month);
   // „Gesamt“ nur anbieten, wenn Spieltage aus mehr als einer Saison vorliegen
-  const mehrereSaisons = useMemo(() => new Set(spieltage.map((s) => seasonKeyOf(s.date.slice(0, 7)))).size > 1, [spieltage]);
+  const mehrereSaisons = useMemo(() => new Set(spieltage.map((s) => seasonKeyOf(s.date))).size > 1, [spieltage]);
   const umfangWirksam = mehrereSaisons ? umfang : "saison";
   const bilanzen = useMemo(() => {
-    const alleSpiele = (umfangWirksam === "saison" ? spieltage.filter((s) => seasonKeyOf(s.date.slice(0, 7)) === saison) : spieltage).flatMap((s) => s.spiele);
+    const alleSpiele = (umfangWirksam === "saison" ? spieltage.filter((s) => seasonKeyOf(s.date) === saison) : spieltage).flatMap((s) => s.spiele);
     const map = {};
     alleSpiele.forEach((sp) => {
       if (!sp.opponentId) return;
