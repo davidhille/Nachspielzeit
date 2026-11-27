@@ -9,6 +9,8 @@ Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
 ## 2026-11-27
 
+- Trainer-App, Home: Die Saison-Auswahl sitzt jetzt direkt im Titel der Karte „Saison …“ (Drop-down rechts, nur bei Daten aus mehr als einer Saison). Die bisherige Auswahl in der Filterzeile entfällt, der Monat bleibt dort.
+
 - Saison-Anzeige in der Trainer-App einheitlich als „2026/27“ (vorher teils „2026/2027“). Eltern-Seite und Sammelkarten-Bilder unverändert.
 
 - Namensplan je Team (Zweig `feature/namensplan`, noch nicht auf `main`): In den Team-Einstellungen unter „Teamname je Saison“ lässt sich je Saison ein Name eintragen (z. B. „U9 (1)“). Die App zeigt den Namen der Saison, die gerade angezeigt wird (in der Sommerpause bleibt der alte stehen); vor dem ersten Eintrag gilt der Teamname aus der Teamverwaltung. „Nächste Saison vorschlagen“ zählt die Klasse hoch („U9 (1)“ → „U10 (1)“). Gilt für Trainer-App, Karten und Eltern-Seite. Die Team-ID bleibt unverändert. Neue Funktionen `teamNameFuerSaison` und `naechsterTeamName` in `js/logik.js` mit Tests. In der Übersicht der Trainer-App zeigen Saison-Titel, Saison-Auswahl und Mannschaftsbild den Namen der gewählten Saison, auch bei alten Saisons.

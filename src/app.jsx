@@ -9096,7 +9096,24 @@ function Dashboard({
   return (
     <section>
       <div style={{ ...styles.card, marginBottom: 14 }}>
-      <KartenTitel>{season ? `Saison ${saisonKurz(season)}${hatNamensplan ? ` · ${nameDerSaison(season)}` : ""}` : "Saison"}</KartenTitel>
+      <KartenTitel
+        aktion={seasons.length > 1 ? (
+          <select
+            aria-label="Saison wechseln"
+            style={{ ...styles.select, minHeight: 44 }}
+            value={season || ""}
+            onChange={(e) => setSeason(e.target.value)}
+          >
+            {seasons.map((s) => (
+              <option key={s} value={s}>
+                {saisonKurz(s)}{hatNamensplan ? ` · ${nameDerSaison(s)}` : ""}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      >
+        {season ? `Saison ${saisonKurz(season)}${hatNamensplan ? ` · ${nameDerSaison(season)}` : ""}` : "Saison"}
+      </KartenTitel>
       <div className={fMannschaftsbild ? "dash-top" : undefined}>
         <div className="dash-left" style={{ minWidth: 0 }}>
           {fMannschaftsbild && (
@@ -9138,20 +9155,8 @@ function Dashboard({
             Saison
           </button>
         </div>
-        {(seasons.length > 1 || uebersichtTab === "training") && (
+        {uebersichtTab === "training" && (
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          {seasons.length > 1 && (
-            <div style={styles.selectGroup}>
-              <label htmlFor={"sel-saison"} style={styles.selectGroupLabel}>Saison</label>
-              <select id={"sel-saison"} style={styles.select} value={season || ""} onChange={(e) => setSeason(e.target.value)}>
-                {seasons.map((s) => (
-                  <option key={s} value={s}>
-                    {saisonKurz(s)}{hatNamensplan ? ` · ${nameDerSaison(s)}` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
           {uebersichtTab === "training" && (
             <div style={styles.selectGroup}>
               <label htmlFor={"sel-monat"} style={styles.selectGroupLabel}>Monat</label>
