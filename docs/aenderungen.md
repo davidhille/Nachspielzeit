@@ -9,6 +9,8 @@ Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
 ## 2026-11-27
 
+- Adressen vorbereitet: In `js/sitzung.js` ordnet `ADRESSEN` zusätzliche Adressen einem Team zu (`u9` → Team `u8`). Die Team-Kennung bleibt unverändert, `u8.nachspielzeit.app` bleibt gültig. Wirksam erst, wenn `u9.nachspielzeit.app` bei Cloudflare eingerichtet ist.
+
 - Saisonwechsel vorbereitet: Die Elternseite zeigt nur noch die aktuelle Saison (in der Sommerpause die zuletzt beendete). Spieltagskarten, Bilanz und Sammelkarten richten sich danach, der Umschalter „Gesamt“ bei der Bilanz pro Gegner entfällt. Spieltage, Turniere usw. werden pro Saison neu ab 1 nummeriert. Neue Funktion `anzeigeSaison` in `js/logik.js`, mit Test. Heute ohne sichtbare Änderung, weil alle Spieltage in der Saison 2026/27 liegen.
 
 - Offenen Punkt „U8-Übungsfilter“ gestrichen (Bedeutung nicht mehr bekannt, kein Wunschfilter).
