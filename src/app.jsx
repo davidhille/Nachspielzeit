@@ -1312,6 +1312,7 @@ function ZugaengeVerwaltung({ teams, vereine, rolle }) {
   const [codes, setCodes] = useState(null);
   const [fehler, setFehler] = useState(null);
   const [offen, setOffen] = useState({});
+  const [waehlCode, setWaehlCode] = useState(null); // Code, bei dem gerade das Team gewählt wird
   const [label, setLabel] = useState("");
   const [art, setArt] = useState("trainer"); // trainer | verein | haupt
   const [teamId, setTeamId] = useState("");
@@ -1483,24 +1484,9 @@ function ZugaengeVerwaltung({ teams, vereine, rolle }) {
                         <div style={{ fontSize: 13, marginTop: 4, fontWeight: 600, letterSpacing: "0.02em", userSelect: "all" }}>{offen[c.code] ? c.code : "••••••••"}</div>
                       </div>
                       {c.team_id && (
-                        <select
-                          aria-label={`Team von Code ${c.label || "ohne Bezeichnung"} ändern`}
-                          style={{ ...styles.input, width: "auto", minHeight: 44, maxWidth: "100%" }}
-                          value={c.team_id}
-                          onChange={(e) => teamAendern(c, e.target.value)}
-                        >
-                          {!teams.some((t) => t.id === c.team_id && !t.archived) && <option value={c.team_id}>{teamName(c.team_id)}</option>}
-                          {teamsNachVerein.map((x) => (
-                            <optgroup key={x.v.id} label={x.v.name}>
-                              {x.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                            </optgroup>
-                          ))}
-                          {teamsOhneVerein.length > 0 && (
-                            <optgroup label="Ohne Verein">
-                              {teamsOhneVerein.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                            </optgroup>
-                          )}
-                        </select>
+                        <button style={styles.rowBtnOutline} aria-expanded={waehlCode === c.code} onClick={() => setWaehlCode(waehlCode === c.code ? null : c.code)}>
+                          Team ändern
+                        </button>
                       )}
                       <button style={styles.rowBtnOutline} onClick={() => setOffen((o) => ({ ...o, [c.code]: !o[c.code] }))}>
                         {offen[c.code] ? "Verbergen" : "Anzeigen"}
@@ -1512,6 +1498,27 @@ function ZugaengeVerwaltung({ teams, vereine, rolle }) {
                         Löschen
                       </button>
                     </div>
+                    {c.team_id && waehlCode === c.code && (
+                      <div role="group" aria-label="Neues Team wählen" style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--divider)", display: "flex", flexDirection: "column", gap: 8 }}>
+                        {[...teamsNachVerein.map((x) => ({ id: x.v.id, titel: x.v.name, teams: x.teams })), ...(teamsOhneVerein.length > 0 ? [{ id: "ohne", titel: "Ohne Verein", teams: teamsOhneVerein }] : [])].map((gr) => (
+                          <div key={gr.id}>
+                            <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 6 }}>{gr.titel}</div>
+                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                              {gr.teams.map((t) => (
+                                <button
+                                  key={t.id}
+                                  style={t.id === c.team_id ? styles.rowBtn : styles.rowBtnOutline}
+                                  aria-pressed={t.id === c.team_id}
+                                  onClick={() => { setWaehlCode(null); teamAendern(c, t.id); }}
+                                >
+                                  {t.name}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

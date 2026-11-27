@@ -9,7 +9,7 @@ Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
 ## 2026-11-27
 
-- Admin → Zugänge: Bei jedem Trainer-Code lässt sich das Team ändern (Auswahlfeld, mit Rückfrage). Der Code bleibt gleich, der Trainer öffnet danach das neue Team. Vereins-Admins können nur Teams des eigenen Vereins wählen. Keine Datenbank-Änderung nötig.
+- Admin → Zugänge: Bei jedem Trainer-Code lässt sich das Team ändern (Button „Team ändern“ mit Teamliste je Verein, danach Rückfrage). Der Code bleibt gleich, der Trainer öffnet danach das neue Team. Vereins-Admins können nur Teams des eigenen Vereins wählen. Keine Datenbank-Änderung nötig.
 
 - Admin: Teams lassen sich jetzt direkt löschen („Löschen“, ohne vorher zu archivieren; das Archivieren bleibt als eigene Funktion). Vereine lassen sich auch mit Teams löschen: erst Rückfrage mit der Liste der Teams, dann Vereinsname eintippen. Das Team u8 bleibt geschützt, ein Verein mit u8 lässt sich nicht löschen. Keine Datenbank-Änderung nötig.
 
