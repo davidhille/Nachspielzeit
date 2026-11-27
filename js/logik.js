@@ -16,21 +16,36 @@ const TEILNAHME = {
 
 /* Saison: Standard September bis Juli, die Monate dazwischen sind Sommerpause (Einstellungen pro Team) */
 let SAISON = { start: 9, ende: 7 };
+/* Saisons mit genauem Datum (Einstellungen pro Team): [{ von: "JJJJ-MM-TT", bis: "JJJJ-MM-TT" }], aufsteigend nach Beginn.
+   Für Saisons mit Eintrag gilt dieses Datum, für alle anderen die Monatsregel oben. Leer = nur die Monatsregel. */
+let SAISONEN = [];
+const saisonSchluessel = (x) => `${x.von.slice(0, 4)}-${Number(x.von.slice(0, 4)) + 1}`;
 
-// Saison läuft von September bis einschließlich Juli des Folgejahres.
-function seasonKeyOf(mkey) {
-  const [y, m] = mkey.split("-").map(Number);
-  if (m >= SAISON.start) return `${y}-${y + 1}`;
-  if (m <= SAISON.ende) return `${y - 1}-${y}`;
-  return null;
+/* Saison zu einem Datum ("JJJJ-MM-TT") oder Monat ("JJJJ-MM"; ein Monat zählt zu der Saison, in der sein 15. liegt).
+   Ergibt z. B. "2026-2027" oder null (Sommerpause). Liegt das Datum außerhalb einer Saison, die mit genauem Datum festgelegt ist,
+   aber in deren Monatszeitraum, ist es Pause (null). */
+function seasonKeyOf(datum) {
+  const s = String(datum);
+  const tag = s.length >= 10 ? s.slice(0, 10) : s.slice(0, 7) + "-15";
+  const treffer = SAISONEN.find((x) => tag >= x.von && tag <= x.bis);
+  if (treffer) return saisonSchluessel(treffer);
+  const [y, m] = s.slice(0, 7).split("-").map(Number);
+  let k = null;
+  if (m >= SAISON.start) k = `${y}-${y + 1}`;
+  else if (m <= SAISON.ende) k = `${y - 1}-${y}`;
+  if (k && SAISONEN.some((x) => saisonSchluessel(x) === k)) return null;
+  return k;
 }
 
 /* Saison, die die Eltern sehen: die laufende, in der Sommerpause die zuletzt beendete. Eingabe "JJJJ-MM" oder "JJJJ-MM-TT". */
 function anzeigeSaison(datum) {
-  const mkey = String(datum).slice(0, 7);
-  const k = seasonKeyOf(mkey);
+  const k = seasonKeyOf(datum);
   if (k) return k;
-  const [y, m] = mkey.split("-").map(Number);
+  const s = String(datum);
+  const tag = s.length >= 10 ? s.slice(0, 10) : s.slice(0, 7) + "-15";
+  const vorher = SAISONEN.filter((x) => x.bis < tag);
+  if (vorher.length > 0) return saisonSchluessel(vorher[vorher.length - 1]);
+  const [y, m] = s.slice(0, 7).split("-").map(Number);
   return m > SAISON.ende && m < SAISON.start ? `${y - 1}-${y}` : null;
 }
 
