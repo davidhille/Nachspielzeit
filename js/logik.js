@@ -71,6 +71,23 @@ function aktuelleBasis(playerId, basis, entwicklungen, biMonatKeyExklusiv) {
   return grund + bonus;
 }
 
+/* Teamname je Saison. Namensplan: [{ saison: "2027-2028", name: "U9 (1)" }].
+   Es gilt der letzte Eintrag, dessen Saison nicht nach der gefragten liegt; davor (oder ohne Plan) der Grundname. */
+function teamNameFuerSaison(grundName, plan, saison) {
+  const liste = (Array.isArray(plan) ? plan : [])
+    .filter((x) => x && typeof x.saison === "string" && typeof x.name === "string" && x.name.trim())
+    .sort((a, b) => a.saison.localeCompare(b.saison));
+  let treffer = null;
+  if (saison) liste.forEach((x) => { if (x.saison <= saison) treffer = x; });
+  return treffer ? treffer.name.trim() : grundName;
+}
+
+/* Vorschlag fürs Aufrücken: erste Zahl im Namen um 1 erhöhen, Rest bleibt ("U9 (1)" → "U10 (1)"); null ohne Zahl */
+function naechsterTeamName(name) {
+  const m = /^(.*?)(\d+)(.*)$/.exec(String(name || ""));
+  return m ? `${m[1]}${Number(m[2]) + 1}${m[3]}` : null;
+}
+
 /* Monatsbewertung (0-100): Punkte des Monats im Verhältnis zum Maximum (0,5 je Training); null ohne Trainings */
 function monatsBewertungProzent(eintraege, monatKey) {
   const im = eintraege.filter((t) => t.date.slice(0, 7) === monatKey);

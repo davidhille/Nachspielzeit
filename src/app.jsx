@@ -442,6 +442,8 @@ const toLocalISODate = (d) => {
   return `${yyyy}-${mm}-${dd}`;
 };
 const todayISO = () => toLocalISODate(new Date());
+/* Anzeigename des Teams in der Saison, die gerade angezeigt wird (Namensplan aus den Team-Einstellungen, sonst teams.name) */
+const teamAnzeigeName = (teamInfo) => teamNameFuerSaison(teamInfo && teamInfo.name, teamInfo && teamInfo.config && teamInfo.config.namensplan, anzeigeSaison(todayISO()));
 // IDs aus dem Zufallsgenerator des Browsers (crypto) statt Math.random: einige IDs stehen in öffentlich abrufbaren Bildpfaden. Format wie bisher (12 Zeichen).
 const uid = () => {
   const a = new Uint8Array(8);
@@ -1632,6 +1634,7 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
   const [saisonStart, setSaisonStart] = useState(String(cfg.saison_start || 9));
   const [saisonEnde, setSaisonEnde] = useState(String(cfg.saison_ende || 7));
   const [saisonen, setSaisonen] = useState(() => (Array.isArray(cfg.saisons) ? cfg.saisons : []).map((x) => ({ von: x.von || "", bis: x.bis || "" })));
+  const [namensplan, setNamensplan] = useState(() => (Array.isArray(cfg.namensplan) ? cfg.namensplan : []).map((x) => ({ saison: x.saison || "", name: x.name || "" })));
   const [wertung, setWertung] = useState(cfg.spieltag_wertung || "ergebnisse");
   const bw = cfg.bewertung || {};
   const bwFeld = (k, d) => String(bw[k] ?? d).replace(".", ",");
@@ -1641,7 +1644,7 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
     abzugVerspaetet: bwFeld("abzugVerspaetet", TEILNAHME_STD.abzugVerspaetet), unentschuldigt: bwFeld("unentschuldigt", TEILNAHME_STD.unentschuldigt), entschuldigt: bwFeld("entschuldigt", TEILNAHME_STD.entschuldigt),
   });
   // Ungespeicherte Änderungen erkennen: Stand beim Laden bzw. nach dem letzten Speichern merken und mit dem aktuellen vergleichen
-  const zustand = JSON.stringify([vorlauf, farbe, farbeKopf, farbeAkzent, farbeAuswahl, farbeChip, farbeTrikot, farbeRegler, titel, trTage, trVon, trBis, trWochen, stZeit, stOrt, szListe, szStd, wcListe, wcTeiler, wcStd, startTab, backupTage, papierTage, saisonStart, saisonEnde, saisonen, wertung, bewertung]);
+  const zustand = JSON.stringify([namensplan, vorlauf, farbe, farbeKopf, farbeAkzent, farbeAuswahl, farbeChip, farbeTrikot, farbeRegler, titel, trTage, trVon, trBis, trWochen, stZeit, stOrt, szListe, szStd, wcListe, wcTeiler, wcStd, startTab, backupTage, papierTage, saisonStart, saisonEnde, saisonen, wertung, bewertung]);
   const [basis, setBasis] = useState(null);
   const merke = useRef(true);
   useEffect(() => { if (merke.current) { merke.current = false; setBasis(zustand); } });
@@ -1676,6 +1679,12 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
         if (i > 0 && sn[i - 1].von.slice(0, 4) === sn[i].von.slice(0, 4)) { setStatus("Pro Jahr kann nur eine Saison beginnen."); return; }
       }
       if (sn.length > 0) neuCfg.saisons = sn; else delete neuCfg.saisons;
+      const np = namensplan.filter((x) => x.saison || x.name.trim()).map((x) => ({ saison: x.saison, name: x.name.trim() })).sort((a, b) => a.saison.localeCompare(b.saison));
+      for (let i = 0; i < np.length; i++) {
+        if (!np[i].saison || !np[i].name) { setStatus("Im Namensplan braucht jeder Eintrag eine Saison und einen Namen."); return; }
+        if (i > 0 && np[i - 1].saison === np[i].saison) { setStatus("Im Namensplan darf jede Saison nur einmal vorkommen."); return; }
+      }
+      if (np.length > 0) neuCfg.namensplan = np; else delete neuCfg.namensplan;
       if (wertung === "ergebnisse") delete neuCfg.spieltag_wertung; else neuCfg.spieltag_wertung = wertung;
       const trNeu = { tage: [...trTage].sort(), von: trVon || "16:30", bis: trBis || "17:45", wochen: Math.max(1, Math.min(52, parseInt(trWochen, 10) || 8)) };
       if (JSON.stringify(trNeu) === JSON.stringify({ tage: [2, 4], von: "16:30", bis: "17:45", wochen: 8 }) || trNeu.tage.length === 0) delete neuCfg.training_std; else neuCfg.training_std = trNeu;
@@ -1815,6 +1824,46 @@ function TeamEinstellungen({ team, teamRow, vereine, onVereineAendern, onSaved }
                 }}
               >
                 Saison hinzufügen
+              </button>
+            </div>
+          </div>
+        </div>
+        <div style={{ fontSize: 13, fontWeight: 700 }}>
+          Teamname je Saison (optional)
+          <div style={{ fontSize: 13, fontWeight: 400, color: "var(--muted)", marginTop: 4 }}>
+            Ab Beginn der gewählten Saison gilt der Name, zum Beispiel „U9 (1)“. Davor gilt der Teamname aus der Teamverwaltung. In der Sommerpause bleibt der alte Name stehen.
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 8, fontWeight: 400 }}>
+            {namensplan.map((x, i) => {
+              const keys = [...new Set([...saisonen.filter((y) => y.von).map((y) => saisonSchluessel(y)), ...namensplan.map((y) => y.saison).filter(Boolean)])].sort();
+              return (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <label htmlFor={`np-saison-${i}`}>Saison</label>
+                  <select id={`np-saison-${i}`} style={{ ...styles.input, width: "auto" }} value={x.saison} onChange={(e) => setNamensplan((l) => l.map((y, j) => (j === i ? { ...y, saison: e.target.value } : y)))}>
+                    {!x.saison && <option value="">Bitte wählen</option>}
+                    {keys.map((k) => <option key={k} value={k}>{k.slice(0, 4)}/{k.slice(7)}</option>)}
+                  </select>
+                  <label htmlFor={`np-name-${i}`}>Name</label>
+                  <input id={`np-name-${i}`} style={{ ...styles.input, width: 150 }} value={x.name} maxLength={30} onChange={(e) => setNamensplan((l) => l.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
+                  <button type="button" style={styles.rowBtnOutline} onClick={() => setNamensplan((l) => l.filter((_, j) => j !== i))}>Entfernen</button>
+                </div>
+              );
+            })}
+            <div>
+              <button
+                type="button"
+                style={styles.rowBtnOutline}
+                onClick={() => {
+                  // Vorschlag: Saison nach dem letzten Eintrag (sonst nach der laufenden), Name mit hochgezählter Klasse
+                  const sortiert = [...namensplan].filter((y) => y.saison).sort((a, b) => a.saison.localeCompare(b.saison));
+                  const letzte = sortiert.length > 0 ? sortiert[sortiert.length - 1] : { saison: anzeigeSaison(todayISO()) || seasonKeyOf(todayISO()), name: (teamRow && teamRow.name) || "" };
+                  const bekannt = saisonen.filter((y) => y.von).map((y) => saisonSchluessel(y)).sort();
+                  const vonJahr = Number(String(letzte.saison || "").slice(0, 4)) || new Date().getFullYear();
+                  const naechste = bekannt.find((k) => k > letzte.saison) || `${vonJahr + 1}-${vonJahr + 2}`;
+                  setNamensplan((l) => [...l, { saison: naechste, name: naechsterTeamName(letzte.name) || letzte.name }]);
+                }}
+              >
+                Nächste Saison vorschlagen
               </button>
             </div>
           </div>
@@ -3372,7 +3421,7 @@ function App() {
 
   /* Öffentlicher Karten-Link: Token liegt in teams.config.share_token; der Snapshot wird bei Änderungen automatisch neu veröffentlicht */
   setzeEinstellungen(teamInfo?.config);
-  TEAM_NAME = (teamInfo && teamInfo.name) || Sitzung.team.toUpperCase();
+  TEAM_NAME = teamAnzeigeName(teamInfo) || Sitzung.team.toUpperCase();
   setzeClub(teamInfo?.config?.verein_name, teamInfo?.config?.verein_logo_url, teamInfo?.config?.verein_farbe, teamInfo?.config?.eltern_titel, { kopf: teamInfo?.config?.farbe_kopf, akzent: teamInfo?.config?.farbe_akzent, auswahl: teamInfo?.config?.farbe_auswahl, chip: teamInfo?.config?.farbe_chip, trikot: teamInfo?.config?.farbe_trikot, regler: teamInfo?.config?.farbe_regler });
   const kartenToken = (teamInfo && teamInfo.config && teamInfo.config.share_token) || null;
   const kartenAlt = (teamInfo && teamInfo.config && teamInfo.config.share_alt) || []; // ältere Links, die vorerst weiter funktionieren
@@ -6235,7 +6284,7 @@ async function veroeffentlicheAlle(tokens, snapshot, plus) {
 /* Pakete für den öffentlichen Link, abhängig von den Schaltern unter Verwaltung → Funktionen */
 function elternPakete(f, players, trainings, spieltage, gegner, teamInfo) {
   const an = (k) => featureAn(f, k);
-  const name = teamInfo?.name || "U8";
+  const name = teamAnzeigeName(teamInfo) || "U8";
   if (!an("eltern_seite")) return { snap: { version: 1, inaktiv: true, team: name, saison: "", spieler: null }, plus: { version: 1, inaktiv: true } };
   const snap = berechneKartenSnapshot(players, trainings, spieltage, name, !!teamInfo?.config?.share_voll);
   snap.verein = { name: teamInfo?.config?.verein_name || null, logo: teamInfo?.config?.verein_logo_url || null, farbe: teamInfo?.config?.verein_farbe || null, titel: teamInfo?.config?.eltern_titel || null };
@@ -8945,6 +8994,9 @@ function Dashboard({
   }, [months]);
   const [season, setSeason] = useState(() => seasonKeyOf(months[months.length - 1]) || seasons[seasons.length - 1]);
   const [month, setMonth] = useState(months[months.length - 1]);
+  // Teamname der gewählten Saison (alte Saisons behalten den Namen von damals, sofern ein Namensplan hinterlegt ist)
+  const nameDerSaison = (k) => teamNameFuerSaison(teamInfo?.name, teamInfo?.config?.namensplan, k) || TEAM_NAME;
+  const hatNamensplan = Array.isArray(teamInfo?.config?.namensplan) && teamInfo.config.namensplan.length > 0;
   const [sortKey, setSortKey] = useState("gesamtMonat");
   const [sortDir, setSortDir] = useState("desc");
   const [uebersichtTab, setUebersichtTab] = useState("training");
@@ -9034,7 +9086,7 @@ function Dashboard({
         month={month}
         onClose={() => onSelectPlayer(null)}
         onOpenSettings={onOpenSettings}
-        teamName={teamInfo?.name || TEAM_NAME}
+        teamName={TEAM_NAME}
       />
     );
   }
@@ -9042,13 +9094,13 @@ function Dashboard({
   return (
     <section>
       <div style={{ ...styles.card, marginBottom: 14 }}>
-      <KartenTitel>{season ? `Saison ${season.replace("-", "/")}` : "Saison"}</KartenTitel>
+      <KartenTitel>{season ? `Saison ${season.replace("-", "/")}${hatNamensplan ? ` · ${nameDerSaison(season)}` : ""}` : "Saison"}</KartenTitel>
       <div className={fMannschaftsbild ? "dash-top" : undefined}>
         <div className="dash-left" style={{ minWidth: 0 }}>
           {fMannschaftsbild && (
           <TeamHero
             photoUrl={teamInfo?.config?.team_photo_url || (Sitzung.team === "u8" ? teamSettings?.team_photo_url : null) || null}
-            teamName={`${CLUB.name} ${teamInfo?.name || TEAM_NAME}`}
+            teamName={`${CLUB.name} ${nameDerSaison(season)}`}
             seasonLabel={season ? season.replace("-", "/") : ""}
             onUploadFoto={onUploadTeamFoto}
             titleAbove
@@ -9092,7 +9144,7 @@ function Dashboard({
               <select id={"sel-saison"} style={styles.select} value={season || ""} onChange={(e) => setSeason(e.target.value)}>
                 {seasons.map((s) => (
                   <option key={s} value={s}>
-                    {s.replace("-", "/")}
+                    {s.replace("-", "/")}{hatNamensplan ? ` · ${nameDerSaison(s)}` : ""}
                   </option>
                 ))}
               </select>
