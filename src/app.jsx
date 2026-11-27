@@ -1377,6 +1377,19 @@ function ZugaengeVerwaltung({ teams, vereine, rolle }) {
       }
     });
   };
+  /* Trainer-Code einem anderen Team zuweisen (der Code bleibt gleich). Vereins-Admins dürfen nur Teams des eigenen Vereins wählen (Regel in der Datenbank). */
+  const teamAendern = (c, neu) => {
+    if (!neu || neu === c.team_id) return;
+    confirmAnd(`Code${c.label ? ` „${c.label}“` : ""} von „${teamName(c.team_id)}“ auf „${teamName(neu)}“ umstellen? Der Trainer sieht danach nur noch die Daten von „${teamName(neu)}“.`, async () => {
+      try {
+        await dbUpdate("access_codes", c.code, { team_id: neu }, "code");
+        setMeldung(`Code ist jetzt dem Team „${teamName(neu)}“ zugeordnet.`);
+        await laden();
+      } catch (e) {
+        zeigeMeldung(friendlyError(e), "error");
+      }
+    });
+  };
   // Gruppen: je Verein, am Ende die Haupt-Admin-Codes
   const gruppen = (() => {
     const liste = codes || [];
@@ -1469,6 +1482,26 @@ function ZugaengeVerwaltung({ teams, vereine, rolle }) {
                         <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 2 }}>{rolleText(c)}</div>
                         <div style={{ fontSize: 13, marginTop: 4, fontWeight: 600, letterSpacing: "0.02em", userSelect: "all" }}>{offen[c.code] ? c.code : "••••••••"}</div>
                       </div>
+                      {c.team_id && (
+                        <select
+                          aria-label={`Team von Code ${c.label || "ohne Bezeichnung"} ändern`}
+                          style={{ ...styles.input, width: "auto", minHeight: 44, maxWidth: "100%" }}
+                          value={c.team_id}
+                          onChange={(e) => teamAendern(c, e.target.value)}
+                        >
+                          {!teams.some((t) => t.id === c.team_id && !t.archived) && <option value={c.team_id}>{teamName(c.team_id)}</option>}
+                          {teamsNachVerein.map((x) => (
+                            <optgroup key={x.v.id} label={x.v.name}>
+                              {x.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                            </optgroup>
+                          ))}
+                          {teamsOhneVerein.length > 0 && (
+                            <optgroup label="Ohne Verein">
+                              {teamsOhneVerein.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                            </optgroup>
+                          )}
+                        </select>
+                      )}
                       <button style={styles.rowBtnOutline} onClick={() => setOffen((o) => ({ ...o, [c.code]: !o[c.code] }))}>
                         {offen[c.code] ? "Verbergen" : "Anzeigen"}
                       </button>

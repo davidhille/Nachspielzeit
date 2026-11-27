@@ -9,6 +9,8 @@ Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
 ## 2026-11-27
 
+- Admin → Zugänge: Bei jedem Trainer-Code lässt sich das Team ändern (Auswahlfeld, mit Rückfrage). Der Code bleibt gleich, der Trainer öffnet danach das neue Team. Vereins-Admins können nur Teams des eigenen Vereins wählen. Keine Datenbank-Änderung nötig.
+
 - Admin: Teams lassen sich jetzt direkt löschen („Löschen“, ohne vorher zu archivieren; das Archivieren bleibt als eigene Funktion). Vereine lassen sich auch mit Teams löschen: erst Rückfrage mit der Liste der Teams, dann Vereinsname eintippen. Das Team u8 bleibt geschützt, ein Verein mit u8 lässt sich nicht löschen. Keine Datenbank-Änderung nötig.
 
 - Adressen: Das Team einer Trainer-Anmeldung kommt jetzt aus dem Zugangscode, nicht mehr aus der Adresse. Dadurch öffnet jede Adresse unter `*.nachspielzeit.app` (Vereinsadresse wie `svh.…`, neutrale Adresse wie `app.…`, bisherige Team-Adressen wie `u8.…`) das richtige Team; die Fehlermeldung „Dieser Code gehört zu einem anderen Team“ entfällt. Admin-Codes ändern das Team nicht (weiter `?team=…` bzw. Team-Auswahl), Admin-Codes gehören auf `admin.nachspielzeit.app`. Die Anmeldeseite zeigt „Trainer-Anmeldung“ statt „Team U8“. Die kurz vorher eingeführte Zuordnung `u9` → `u8` ist wieder entfernt. Cloudflare: Platzhalter-DNS-Eintrag und Route `*.nachspielzeit.app/*` sind eingerichtet. Admin-Codes auf einer Adresse ohne echtes Team (z. B. `svh.…`) öffnen das erste vorhandene Team statt eines leeren Phantom-Teams.
