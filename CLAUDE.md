@@ -3,7 +3,7 @@
 ## Projekt
 - App: Quelle ist `src/app.jsx` (React/JSX). **Nach jeder Änderung daran `node tools/bauen.js` ausführen** und `src/app.jsx`, die neue `app.<Hash>.js` und `index.html` gemeinsam committen; `index.html` lädt nur die gebaute Datei, der Browser übersetzt nichts mehr (CI schlägt fehl, wenn vergessen). Dazu `index.html` (Gerüst, Styles) plus `js/logik.js` (reine Rechenlogik: Punkte, Saison, Karten; klassisches Skript vor der App, von den Tests direkt geprüft) und `js/sitzung.js` (`Sitzung.code`, `.team`, `.info`; Anmelden/Abmelden nur über `Sitzung.merkeCode` / `Sitzung.vergiss`, nie `localStorage` direkt) und `js/db.js` (Supabase-Zugriff: `dbSelect`/`dbInsert`/`dbUpsert`/`dbUpdate`/`dbDelete`/`dbDeleteWhere`/`dbIdsWhere`/`ersetzeGruppe`, `nszFetch`, `TEAM_TABLES`; hängt nur von `Sitzung` ab). Ladereihenfolge in `index.html`: logik, sitzung, db, dann die App.
 - Backend: Supabase. Deployment: `git push origin main` → Cloudflare Workers (Repo davidhille/Nachspielzeit, Branch main).
-- Trainer-App: u8.nachspielzeit.app, Admin: admin.nachspielzeit.app. Nach jedem Push einmal hart neu laden.
+- Trainer-App: u8.nachspielzeit.app (jede Adresse `*.nachspielzeit.app` funktioniert: das Team kommt aus dem Trainer-Code, `uebernehmeTeamAusCode`), Admin: admin.nachspielzeit.app. Nach jedem Push einmal hart neu laden.
 - Sprache der App und der Antworten: Deutsch. Kurz, konkret, handlungsorientiert. Subtiler Humor, nie platt.
 
 ## Arbeitsweise
@@ -62,6 +62,6 @@
 - Anmeldung und Zugangscode tippt David selbst.
 
 ## Bekannte offene Punkte
-- Saisonwechsel (Team bleibt zusammen, U8 → U9): Eltern sehen nur die aktuelle Saison (Sommerpause: die zuletzt beendete), Nummerierung der Spieltage je Saison. Offen: Teamname/Adresse (u8.… vs. u9.…), Wertung beim Wechsel (Basispunkte, Monatsentwicklung) noch nicht geprüft. Tägliches Backup gelegentlich prüfen.
+- Saisonwechsel (Team bleibt zusammen, U8 → U9): Eltern sehen nur die aktuelle Saison (Sommerpause: die zuletzt beendete), Nummerierung der Spieltage je Saison. Adresse: neutrale Adresse oder Vereinsadresse (`<kürzel>.nachspielzeit.app`) braucht nur noch einen Cloudflare-Eintrag (am einfachsten Platzhalter `*.nachspielzeit.app`). Offen: Saison pro Team mit genauem Datum (Zweig `feature/saison-daten`; Monatsentwicklung zählt zur Saison, in der der 15. des Monats liegt), Wertung beim Wechsel (Basispunkte, Monatsentwicklung) noch nicht geprüft. Tägliches Backup gelegentlich prüfen.
 - Mehrere Vereine (später, kein Termin): neue Ebene Verein über Team, Rollen Haupt-Admin / Vereins-Admin / Trainer, Logo und Farbe je Verein, Nachspielzeit-Logo für die Haupt-Administration. Erst umsetzen, wenn ein zweiter Verein konkret ansteht (Datenmodell, Rechte/RLS, Oberfläche in getrennten Commits).
 - Sprint-Zeiten in Sekunden (z. B. "11:89") sind korrekt, kein Fehler.

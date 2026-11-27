@@ -2,8 +2,13 @@ const { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } = R
 
 function zugangFehler(info) {
   if (IS_ADMIN_HOST) return zugangsRolle(info) === "trainer" ? "Dieser Code hat keinen Zugriff auf die Administration." : "";
-  if (info.team_id && info.team_id !== Sitzung.team) return "Dieser Code gehört zu einem anderen Team.";
   return "";
+}
+
+/* Trainer-Codes bestimmen das Team selbst: Auf jeder Adresse (Team-, Vereins- oder neutrale Adresse) öffnet der Code sein Team.
+   Admin-Codes (Haupt-/Vereins-Admin) ändern es nicht, dort gilt weiter ?team=… bzw. die Team-Auswahl. Aufruf vor dem Start der App. */
+function uebernehmeTeamAusCode(info) {
+  if (!IS_ADMIN_HOST && info && info.team_id) Sitzung.team = info.team_id;
 }
 
 /* ---------- Fehlerprotokoll (anonym) ----------
@@ -599,6 +604,7 @@ function Gate({ onUnlock, hinweis = "" }) {
       } else {
         Sitzung.merkeCode(code.trim());
         Sitzung.info = info;
+        uebernehmeTeamAusCode(info);
         onUnlock(code.trim());
       }
     } catch (e) {
@@ -613,7 +619,7 @@ function Gate({ onUnlock, hinweis = "" }) {
       <div style={styles.loginCard}>
         <img src={NSZ_LOGO_DATA_URI} alt="" style={styles.loginLogo} />
         <div style={styles.loginTitle}>Nachspielzeit</div>
-        <div style={styles.loginSubtitle}>{IS_ADMIN_HOST ? "Administration" : `Team ${Sitzung.team.toUpperCase()}`}</div>
+        <div style={styles.loginSubtitle}>{IS_ADMIN_HOST ? "Administration" : "Trainer-Anmeldung"}</div>
         <input
           style={styles.loginInput}
           placeholder="Zugangscode"
@@ -1938,7 +1944,7 @@ function TeamsVerwaltung({ teams, vereine, istHaupt = true, fehler, aktuellesTea
       <div style={{ ...styles.card, marginBottom: 14 }}>
         <KartenTitel>Teams</KartenTitel>
         <div style={{ ...styles.cardDesc, marginBottom: 0 }}>
-        Jedes Team hat eigene Spieler, Trainings, Spieltage und Übungen sowie eigene Funktionen und Einstellungen. Die App eines Teams läuft unter <b>kürzel.nachspielzeit.app</b>.
+        Jedes Team hat eigene Spieler, Trainings, Spieltage und Übungen sowie eigene Funktionen und Einstellungen. Trainer melden sich mit dem Zugangscode ihres Teams an; das Team ergibt sich aus dem Code, die Adresse darf beliebig sein (z. B. <b>kürzel.nachspielzeit.app</b>).
         </div>
       </div>
       {fehler && <SqlHinweis fehler={fehler} />}
@@ -2812,6 +2818,7 @@ function Root() {
         const f = info.ok ? zugangFehler(info) : "";
         if (info.ok && !f) {
           Sitzung.info = info;
+          uebernehmeTeamAusCode(info);
           setUnlocked(true);
         } else {
           Sitzung.vergiss();

@@ -16,7 +16,7 @@ const baseHeaders = (extra = {}) => ({
 const dbHeaders = (extra = {}) => baseHeaders({ "x-access-code": Sitzung.code, ...extra });
 
 /* ---------- Teams (Mandanten) ----------
-   Das aktuelle Team steht in Sitzung.team (aus Hostname, ?team=… oder, im Admin, aus der Team-Auswahl).
+   Das aktuelle Team steht in Sitzung.team (nach der Anmeldung aus dem Trainer-Code, im Admin aus ?team=… bzw. der Team-Auswahl; vor der Anmeldung vorläufig aus dem Hostnamen).
    Tabellen in TEAM_TABLES werden nach team_id gefiltert; neue Zeilen bekommen automatisch die team_id.
    Fehlt die Spalte noch in der Datenbank, arbeitet die App wie bisher ohne Filter. */
 const TEAM_TABLES = [
