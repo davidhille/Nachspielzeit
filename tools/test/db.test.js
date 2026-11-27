@@ -26,9 +26,9 @@ function lade(antwort, { team = "u8", code = "c0de" } = {}) {
 }
 
 test("Lesen filtert nach Team und sendet den Zugangscode", async () => {
-  const d = lade(() => ({ json: [] }), { team: "u9", code: "geheim" });
+  const d = lade(() => ({ json: [] }), { team: "u12", code: "geheim" });
   await d.dbSelect("players");
-  assert.match(d.aufrufe[0].url, /players\?select=\*&team_id=eq\.u9$/);
+  assert.match(d.aufrufe[0].url, /players\?select=\*&team_id=eq\.u12$/);
   assert.equal(d.aufrufe[0].headers["x-access-code"], "geheim");
 });
 
@@ -45,10 +45,10 @@ test("Tabellen ohne Teamspalte (teams, access_codes) werden nicht gefiltert", as
 });
 
 test("Neue Zeilen bekommen das aktuelle Team, vorhandene team_id bleibt", () => {
-  const d = lade(() => ({}), { team: "u9" });
-  assert.deepEqual(JSON.parse(JSON.stringify(d.mitTeamId("players", { id: "1" }))), { id: "1", team_id: "u9" });
+  const d = lade(() => ({}), { team: "u12" });
+  assert.deepEqual(JSON.parse(JSON.stringify(d.mitTeamId("players", { id: "1" }))), { id: "1", team_id: "u12" });
   assert.deepEqual(JSON.parse(JSON.stringify(d.mitTeamId("players", { id: "1", team_id: "u8" }))), { id: "1", team_id: "u8" });
-  assert.deepEqual(JSON.parse(JSON.stringify(d.mitTeamId("uebungen", { id: "1" }))), { id: "1", team_ids: ["u9"] });
+  assert.deepEqual(JSON.parse(JSON.stringify(d.mitTeamId("uebungen", { id: "1" }))), { id: "1", team_ids: ["u12"] });
 });
 
 test("Upsert: Teamtabellen nutzen (team_id, Spalte) als Konfliktschlüssel, player_id und id nicht", async () => {

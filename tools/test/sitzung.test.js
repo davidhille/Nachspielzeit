@@ -17,14 +17,19 @@ function lade({ host = "u8.nachspielzeit.app", suche = "", speicher = {}, speich
 
 test("Team kommt aus dem Hostnamen, admin/www und fremde Hosts ergeben u8", () => {
   assert.equal(lade({ host: "u8.nachspielzeit.app" }).team, "u8");
-  assert.equal(lade({ host: "u9.nachspielzeit.app" }).team, "u9");
+  assert.equal(lade({ host: "u12.nachspielzeit.app" }).team, "u12");
   assert.equal(lade({ host: "admin.nachspielzeit.app" }).team, "u8");
   assert.equal(lade({ host: "localhost" }).team, "u8");
 });
 
 test("?team=… hat Vorrang, ungültige Werte werden ignoriert", () => {
   assert.equal(lade({ host: "localhost", suche: "?team=U10" }).team, "u10");
-  assert.equal(lade({ host: "u9.nachspielzeit.app", suche: "?team=a/b" }).team, "u9");
+  assert.equal(lade({ host: "u12.nachspielzeit.app", suche: "?team=a/b" }).team, "u12");
+});
+
+test("Zusätzliche Adresse führt zum bestehenden Team, die alte Adresse bleibt gültig", () => {
+  assert.equal(lade({ host: "u9.nachspielzeit.app" }).team, "u8");
+  assert.equal(lade({ host: "u8.nachspielzeit.app" }).team, "u8");
 });
 
 test("Code wird gemerkt und beim Abmelden vergessen", () => {
