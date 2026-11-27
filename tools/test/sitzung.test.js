@@ -64,3 +64,33 @@ test("Trainer-Code setzt das Team, Admin-Codes und der Admin-Host ändern es nic
   assert.equal(lauf({ ok: true, team_id: null, verein_id: null }, false), "svh"); // Haupt-Admin
   assert.equal(lauf({ ok: true, team_id: "svh-u9", verein_id: null }, true), "svh"); // Admin-Host
 });
+
+test("Admin-Code auf einer Adresse ohne echtes Team öffnet das erste vorhandene Team", async () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "..", "src", "app.jsx"), "utf8");
+  const fn = app.match(/async function waehleTeamFuerAdmin[\s\S]*?\n}\n/);
+  assert.ok(fn, "waehleTeamFuerAdmin nicht gefunden");
+  const teams = [
+    { id: "u8", archived: false, created_at: "2026-01-01" },
+    { id: "test", archived: false, created_at: "2026-06-01" },
+    { id: "alt", archived: true, created_at: "2025-01-01" },
+  ];
+  const lauf = async ({ info, admin = false, suche = "", team = "svh", rows = teams, fehler = false }) => {
+    const ctx = vm.createContext({
+      IS_ADMIN_HOST: admin,
+      Sitzung: { team },
+      window: { location: { search: suche } },
+      dbSelect: async () => { if (fehler) throw new Error("offline"); return rows; },
+      info,
+    });
+    await vm.runInContext(fn[0] + "\nwaehleTeamFuerAdmin(info);", ctx);
+    return ctx.Sitzung.team;
+  };
+  const haupt = { ok: true, team_id: null, verein_id: null };
+  assert.equal(await lauf({ info: haupt }), "u8"); // Phantom-Team svh -> erstes aktives Team
+  assert.equal(await lauf({ info: haupt, team: "test" }), "test"); // echtes Team bleibt
+  assert.equal(await lauf({ info: haupt, suche: "?team=svh" }), "svh"); // ausdrückliches ?team= bleibt
+  assert.equal(await lauf({ info: { ok: true, team_id: "x", verein_id: null } }), "svh"); // Trainer: nicht zuständig
+  assert.equal(await lauf({ info: haupt, admin: true }), "svh"); // Admin-Host: nicht zuständig
+  assert.equal(await lauf({ info: haupt, fehler: true }), "svh"); // Fehler: bleibt beim bisherigen Team
+  assert.equal(await lauf({ info: haupt, rows: [] }), "svh"); // keine Teams: unverändert
+});

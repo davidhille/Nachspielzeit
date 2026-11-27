@@ -11,6 +11,18 @@ function uebernehmeTeamAusCode(info) {
   if (!IS_ADMIN_HOST && info && info.team_id) Sitzung.team = info.team_id;
 }
 
+/* Admin-Codes auf einer Adresse ohne echtes Team (z. B. svh.nachspielzeit.app): nicht in einem leeren Phantom-Team landen,
+   sondern im ersten vorhandenen Team (Vereins-Admins sehen nur die Teams ihres Vereins). Ein ausdrückliches ?team=… bleibt unangetastet.
+   Der Zugangscode muss schon gesetzt sein. Fehler werden still ignoriert, dann bleibt es beim bisherigen Team. */
+async function waehleTeamFuerAdmin(info) {
+  if (IS_ADMIN_HOST || !info || info.team_id) return;
+  if (/[?&]team=/.test(window.location.search)) return;
+  try {
+    const aktiv = (await dbSelect("teams")).filter((t) => !t.archived).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    if (aktiv.length > 0 && !aktiv.some((t) => t.id === Sitzung.team)) Sitzung.team = aktiv[0].id;
+  } catch {}
+}
+
 /* ---------- Fehlerprotokoll (anonym) ----------
    Schreibt Fehler in die Tabelle "fehlerprotokoll"; der Admin sieht sie unter Administration → Fehler.
    Gespeichert: Team, Bereich, Art, gekürzte Meldung, Stand der App, grobes Gerät. Nie: Zugangscode, Namen, Eingaben, IP.
@@ -605,6 +617,7 @@ function Gate({ onUnlock, hinweis = "" }) {
         Sitzung.merkeCode(code.trim());
         Sitzung.info = info;
         uebernehmeTeamAusCode(info);
+        await waehleTeamFuerAdmin(info);
         onUnlock(code.trim());
       }
     } catch (e) {
@@ -2814,11 +2827,12 @@ function Root() {
     setOffline(false);
     setPruefung(true);
     pruefeZugang(Sitzung.code)
-      .then((info) => {
+      .then(async (info) => {
         const f = info.ok ? zugangFehler(info) : "";
         if (info.ok && !f) {
           Sitzung.info = info;
           uebernehmeTeamAusCode(info);
+          await waehleTeamFuerAdmin(info);
           setUnlocked(true);
         } else {
           Sitzung.vergiss();
