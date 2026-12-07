@@ -3644,7 +3644,7 @@ function App() {
     <TrainingBoardCtx.Provider value={trainingBoardCtx}>
     <NavCtx.Provider value={setTab}>
     <div style={styles.app}>
-      <Header tab={tab} setTab={(k) => { setZiel(null); setTab(k); }} />
+      <Header tab={tab} setTab={(k) => { setZiel(null); setTab(k); }} elternUrl={kartenToken ? kartenLinkUrl(kartenToken) : null} />
       <main className="app-main" style={styles.main}>
         <FehlerGrenze key={tab} onUebersicht={() => setTab("dashboard")}>
         <h1 className="nz-sr">{{ dashboard: "Home", training: "Training bewerten", entwicklung: "Monatsentwicklung", spieltage: "Spieltage", taktik: "Taktik", verwaltung: "Setup" }[tab] || "Nachspielzeit"}</h1>
@@ -5952,7 +5952,8 @@ function TeamWechsler() {
 
 /* ---------- Header ---------- */
 
-function Header({ tab, setTab }) {
+function Header({ tab, setTab, elternUrl }) {
+  const fEltern = useFeature("eltern_seite"); // Eltern-Link nur, wenn die Funktion an ist und ein Link eingerichtet wurde
   const fEntwicklung = useFeature("entwicklung");
   const fSpieltage = useFeature("spieltage");
   const fTaktik = useFeature("taktik");
@@ -6014,6 +6015,18 @@ function Header({ tab, setTab }) {
           <div style={{ ...styles.title, marginTop: 2 }}>{CLUB.name}</div>
           <div style={styles.subtitle}>{TEAM_NAME} · Saison {aktuelleSaisonLabel()}</div>
         </div>
+        {fEltern && elternUrl && (
+          <a
+            href={elternUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Eltern-Seite öffnen (neuer Tab)"
+            title="Eltern-Seite öffnen"
+            style={{ ...styles.logoutBtn, padding: 0, width: 44, justifyContent: "center", textDecoration: "none" }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" /><path d="M18 14.3c2 .7 3.5 2.6 3.5 5.7" /></svg>
+          </a>
+        )}
         <TeamWechsler />
         <button
           className="nz-abmelden"

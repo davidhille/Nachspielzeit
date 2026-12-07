@@ -7,6 +7,10 @@ parent: Nachspielzeit – Übersicht
 
 Neueste Einträge oben. Wird am Ende jeder Aufgabe ergänzt.
 
+## 2026-12-07
+
+- Trainer-App, Kopfzeile: Ist die Eltern-Seite eingerichtet (Link vorhanden, Funktion „Eltern-Seite“ an), erscheint neben „Abmelden“ ein Symbol, das die Eltern-Seite in einem neuen Tab öffnet. Bisher kam man nur über Setup → Eltern-Seite dorthin. Keine Datenbank-Änderung.
+
 ## 2026-11-27
 
 - Trainer-App, Home: Die Saison-Auswahl sitzt jetzt direkt im Titel der Karte „Saison …“ (Drop-down rechts, nur bei Daten aus mehr als einer Saison). Die bisherige Auswahl in der Filterzeile entfällt, der Monat bleibt dort.
